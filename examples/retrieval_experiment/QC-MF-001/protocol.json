@@ -1,0 +1,112 @@
+{
+  "experiment_id": "QC-MF-001",
+  "title": "Single-frame vs. multi-frame visual retrieval",
+  "protocol_version": "1.0",
+  "status": "planned_pending_human_labels",
+  "created_date": "2026-12-10",
+  "research_question": "Does uniform sampling of five frames per fixed shot improve scene and action retrieval over the current midpoint-frame baseline?",
+  "hypotheses": {
+    "primary": "Multi-frame retrieval increases Hit@5 on the same held-out queries and candidate windows.",
+    "secondary": [
+      "Multi-frame retrieval increases Top-1 hit rate, with a larger gain on action queries than scene queries.",
+      "Multi-frame retrieval increases warm-cache query latency; report the trade-off alongside accuracy."
+    ]
+  },
+  "dataset": {
+    "source_manifest": "sources.json",
+    "independent_original_videos": 7,
+    "derived_variants_included": false,
+    "target_queries": 40,
+    "category_balance": {
+      "scene": 20,
+      "action": 20
+    },
+    "split_policy": "Evaluation only; keep all query positives on the held-out test set. If training is added later, split by original video and do not reuse these query labels for training.",
+    "annotation": {
+      "label_all_relevant_segments": true,
+      "annotators_per_query": 2,
+      "adjudicate_disagreements": true,
+      "partial_action_policy": "Mark an action positive only when the requested change is visible within the segment. Record boundary ambiguity in annotation_notes and adjudicate before evaluation."
+    },
+    "limitations": "This seven-video countryside/hiking collection is a narrow pilot set. Action prompts are drafts and must be revised if unsupported; report this scope and do not claim broad cross-domain generalization."
+  },
+  "fixed_index": {
+    "window_seconds": 3,
+    "frames_per_segment": 5,
+    "uniform_sampling": true,
+    "frame_sampling_positions": [
+      0.1,
+      0.3,
+      0.5,
+      0.7,
+      0.9
+    ],
+    "note": "The production extractor samples decoded frames nearest these within-window fractions; both arms share the same manifest and shot boundaries. A terminal window with fewer than five decoded frames is excluded from the evaluation and recorded in the raw report; no frame is duplicated."
+  },
+  "arms": [
+    {
+      "id": "A",
+      "name": "single_frame_baseline",
+      "frames_per_segment": 1,
+      "frame_selection": "temporal midpoint"
+    },
+    {
+      "id": "B",
+      "name": "multi_frame",
+      "frames_per_segment": 5,
+      "frame_selection": "all uniformly sampled frames",
+      "aggregation": "max text-image score"
+    }
+  ],
+  "controlled_settings": {
+    "encoder": "OpenCLIP MobileCLIP-S2",
+    "pretrained": "datacompdr",
+    "transcript_weight": 0,
+    "description_weight": 0,
+    "external_tag_scoring": false,
+    "top_k": 5,
+    "repeats": 5,
+    "query_order": "same order in both arms",
+    "latency": "warm-cache query latency; model and frame feature warm-up are recorded separately"
+  },
+  "primary_metrics": [
+    "Hit@5",
+    "Top-1 hit rate",
+    "warm-cache query latency"
+  ],
+  "reporting": {
+    "break_down_by": [
+      "all",
+      "scene",
+      "action"
+    ],
+    "uncertainty": "95% percentile bootstrap intervals clustered by connected source-video groups",
+    "bootstrap_replicates": 5000,
+    "random_seed": 20261210,
+    "interpretation": "With only seven independent source videos, intervals are descriptive and the report must avoid significance or generalization claims."
+  },
+  "user_study": {
+    "participants_target": "3-5 experienced student editors",
+    "design": "paired blind comparison of the same prompt and source under conditions X and Y",
+    "counterbalance_order": true,
+    "metrics": [
+      "shot retention rate",
+      "replacements",
+      "re-trims",
+      "seconds to ready for fine editing",
+      "confidence 1-5"
+    ],
+    "session_template": "user-study-sessions.template.csv",
+    "summary_command": "python -m quickcut.user_study --input outputs/experiments/QC-MF-001/user-study-sessions.csv --optimized-code Y --output outputs/experiments/QC-MF-001/runs/R01/user-study-summary.json"
+  },
+  "report_outputs": [
+    "retrieval-evaluation.json",
+    "report.md",
+    "figures/retrieval-metrics.png",
+    "figures/query-latency.png",
+    "figures/paired-query-outcomes.png",
+    "tables/per-query-results.csv",
+    "tables/metrics-by-arm-and-category.csv",
+    "tables/paired-effects.csv"
+  ]
+}

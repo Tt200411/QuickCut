@@ -206,38 +206,54 @@ def valid_png(path: Path) -> bool:
         return False
 
 
-def extract_frames(path: Path, frames: list[dict], segments: list[dict], directory: Path, stream_index: int = 0) -> None:
+def extract_frames(path: Path, frames: list[dict], segments: list[dict], directory: Path,
+                   stream_index: int = 0, frames_per_segment: int = 1) -> None:
     # Select decoded frame indices so the declared source PTS is the actual evidence.
+    # A count of one keeps the original midpoint baseline. Larger counts sample
+    # uniformly inside the same fixed segment boundaries.
     from bisect import bisect_left
+    if type(frames_per_segment) is not int or not 1 <= frames_per_segment <= 9:
+        raise ValueError("frames_per_segment must be an integer from 1 to 9")
     timestamps = [f["source_time_us"] for f in frames]
     selected = []
     for segment in segments:
         lo, hi = segment["source_range_us"]["begin"], segment["source_range_us"]["end"]
-        middle = (lo + hi) // 2
-        index = min(bisect_left(timestamps, middle), len(frames) - 1)
-        if timestamps[index] >= hi:
-            index = max(0, index - 1)
-        if timestamps[index] < lo:
+        if frames_per_segment == 1:
+            targets = [(lo + hi) // 2]
+        else:
+            targets = [lo + round((hi - lo) * (i + 0.5) / frames_per_segment)
+                       for i in range(frames_per_segment)]
+        indices = []
+        for target in targets:
+            index = min(bisect_left(timestamps, target), len(frames) - 1)
+            if timestamps[index] >= hi:
+                index = max(0, index - 1)
+            if timestamps[index] >= lo and timestamps[index] < hi and index not in indices:
+                indices.append(index)
+        if not indices:
             segment["keyframes"] = []
             segment["quality"] = {"usable": False, "flags": ["NO_FRAME_IN_WINDOW"]}
             continue
-        selected.append((segment, index))
-    indices = sorted({index for _, index in selected})
+        selected.append((segment, indices))
+    all_indices = sorted({index for _, indices in selected for index in indices})
     directory.mkdir(parents=True, exist_ok=True)
     # Batch each command to avoid OS command-line limits on long videos.
-    for offset in range(0, len(indices), 128):
-        batch = indices[offset:offset + 128]
+    for offset in range(0, len(all_indices), 128):
+        batch = all_indices[offset:offset + 128]
         expression = "+".join(f"eq(n\\,{index})" for index in batch)
         # FFmpeg applies the display matrix before select/scale; frame PTS stay intact.
         run_media([_ffmpeg_binary(), "-v", "error", "-y", "-i", str(path),
                    "-map", f"0:{stream_index}", "-vf", f"select={expression},scale=256:-2", "-fps_mode", "vfr",
                    "-start_number", str(offset), str(directory / "%08d.png")])
-    positions = {index: pos for pos, index in enumerate(indices)}
-    for segment, index in selected:
-        image = directory / f"{positions[index]:08d}.png"
-        if not valid_png(image):
-            raise MediaError(f"Invalid extracted PNG for {segment['segment_id']}")
-        segment["keyframes"] = [{"source_time_us": timestamps[index], "_path": str(image)}]
+    positions = {index: pos for pos, index in enumerate(all_indices)}
+    for segment, indices in selected:
+        keyframes = []
+        for index in indices:
+            image = directory / f"{positions[index]:08d}.png"
+            if not valid_png(image):
+                raise MediaError(f"Invalid extracted PNG for {segment['segment_id']}")
+            keyframes.append({"source_time_us": timestamps[index], "_path": str(image)})
+        segment["keyframes"] = keyframes
 
 
 def create_proxy(source: Path, target: Path, frames: list[dict], width: int, stream_index: int = 0) -> dict:

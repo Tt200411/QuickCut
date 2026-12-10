@@ -76,6 +76,26 @@ def test_broken_keyframe_is_rebuilt(video, tmp_path):
     validate_asset_manifest(second, root)
 
 
+def test_multiframe_index_is_uniform_and_cache_profiles_do_not_collide(video, tmp_path):
+    root = tmp_path / "project"
+    baseline = ingest_assets(root, [SourceSpec(video)])
+    baseline_frames = next(s["keyframes"] for s in baseline["segments"] if s["granularity"] == "coarse_shot")
+    assert len(baseline_frames) == 1
+
+    multi_config = IngestConfig(keyframes_per_segment=5)
+    multi = ingest_assets(root, [], config=multi_config)
+    shot_frames = next(s["keyframes"] for s in multi["segments"] if s["granularity"] == "coarse_shot")
+    assert len(shot_frames) == 5
+    times = [frame["source_time_us"] for frame in shot_frames]
+    assert times == sorted(times) and len(set(times)) == 5
+    assert times[0] > 0 and times[-1] < multi["segments"][1]["source_range_us"]["end"]
+    assert not next(s for s in stages(root) if s["stage"] == "keyframes")["cache_hit"]
+
+    repeated = ingest_assets(root, [], config=multi_config)
+    assert repeated == multi
+    assert next(s for s in stages(root) if s["stage"] == "keyframes")["cache_hit"]
+
+
 def test_failure_isolation_and_missing_input_is_not_replaced_by_stale_success(video, tmp_path):
     root = tmp_path / "project"
     missing = tmp_path / "missing.mp4"
@@ -298,7 +318,8 @@ def test_unsafe_uri_rejected(tmp_path, uri):
 
 
 @pytest.mark.parametrize("kwargs", [{"window_us": 0}, {"coarse_window_us": 1}, {"proxy_width": 3},
-                                   {"asr": "auto"}, {"max_attempts": 4}])
+                                   {"asr": "auto"}, {"max_attempts": 4},
+                                   {"keyframes_per_segment": 0}, {"keyframes_per_segment": 10}])
 def test_invalid_config_rejected(tmp_path, kwargs):
     with pytest.raises(ValueError):
         ingest_assets(tmp_path / "project", [], config=IngestConfig(**kwargs))

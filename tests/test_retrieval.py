@@ -364,6 +364,53 @@ def test_low_visual_score_is_dropped_even_when_transcript_overlaps(monkeypatch, 
     assert _result(dropped, "query-open")["candidates"] == []
 
 
+def test_multi_frame_visual_scores_use_uniform_time_order_and_configured_aggregation(tmp_path, monkeypatch):
+    class OrderedFrameEncoder:
+        name = "ordered-frame-test"
+
+        def profile(self):
+            return {"encoder": self.name, "model": self.name}
+
+        def encode_image(self, data):
+            return [data[-1] / 255]
+
+        def score_text_image(self, text, embedding):
+            return embedding[0]
+
+    monkeypatch.setattr("quickcut.retrieval.make_encoder", lambda mode: OrderedFrameEncoder())
+    manifest, request = _production_visual_docs()
+    segment = manifest["segments"][0]
+    segment["keyframes"] = []
+    for index, value in enumerate((32, 96, 224), start=1):
+        uri = f"frame-{index}.ppm"
+        (tmp_path / uri).write_bytes(b"P6\n1 1\n255\n" + bytes([value, value, value]))
+        segment["keyframes"].append({"uri": uri, "source_time_us": index * 100})
+
+    baseline = retrieve(manifest, request, config=RetrievalConfig(encoder_mode="test"), project_root=tmp_path)
+    baseline_candidate = baseline["results"][0]["candidates"][0]
+    assert baseline_candidate["visual_frame_count"] == 1
+    assert baseline_candidate["visual_frame_scores"][0]["source_time_us"] == 200
+
+    multi = retrieve(manifest, request, config=RetrievalConfig(
+        encoder_mode="test", visual_frame_count=3, visual_frame_aggregation="max"), project_root=tmp_path)
+    multi_candidate = multi["results"][0]["candidates"][0]
+    assert multi_candidate["visual_frame_count"] == 3
+    assert [frame["source_time_us"] for frame in multi_candidate["visual_frame_scores"]] == [100, 200, 300]
+    assert multi_candidate["visual_score"] == round(224 / 255, 4)
+
+    mean = retrieve(manifest, request, config=RetrievalConfig(
+        encoder_mode="test", visual_frame_count=3, visual_frame_aggregation="mean"), project_root=tmp_path)
+    mean_candidate = mean["results"][0]["candidates"][0]
+    assert mean_candidate["visual_score"] == round((32 + 96 + 224) / 3 / 255, 4)
+
+
+@pytest.mark.parametrize("kwargs", [{"visual_frame_count": 0}, {"visual_frame_count": 10},
+                                   {"visual_frame_aggregation": "median"}])
+def test_invalid_multiframe_retrieval_config_is_rejected(kwargs):
+    with pytest.raises(ValueError):
+        Retriever(RetrievalConfig(**kwargs))
+
+
 def test_minimum_ranking_score_drops_weak_matches(manifest, request_doc):
     found = retrieve(manifest, request_doc)
     assert _result(found, "query-open")["candidates"]
