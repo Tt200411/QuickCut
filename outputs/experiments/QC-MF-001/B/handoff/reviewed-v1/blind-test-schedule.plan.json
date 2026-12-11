@@ -1,0 +1,170 @@
+{
+  "status": "plan_only_no_participants_or_results_collected",
+  "instructions": "Use the first 3-5 confirmed participant slots. C supplies the actual tasks and anonymous clips. Confirm shot-count definitions before testing.",
+  "planned_pairs": [
+    {
+      "participant_placeholder": "P01",
+      "task_placeholder": "T01",
+      "planned_order": [
+        "X",
+        "Y"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P01",
+      "task_placeholder": "T02",
+      "planned_order": [
+        "Y",
+        "X"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P01",
+      "task_placeholder": "T03",
+      "planned_order": [
+        "X",
+        "Y"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P02",
+      "task_placeholder": "T01",
+      "planned_order": [
+        "Y",
+        "X"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P02",
+      "task_placeholder": "T02",
+      "planned_order": [
+        "X",
+        "Y"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P02",
+      "task_placeholder": "T03",
+      "planned_order": [
+        "Y",
+        "X"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P03",
+      "task_placeholder": "T01",
+      "planned_order": [
+        "X",
+        "Y"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P03",
+      "task_placeholder": "T02",
+      "planned_order": [
+        "Y",
+        "X"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P03",
+      "task_placeholder": "T03",
+      "planned_order": [
+        "X",
+        "Y"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P04",
+      "task_placeholder": "T01",
+      "planned_order": [
+        "Y",
+        "X"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P04",
+      "task_placeholder": "T02",
+      "planned_order": [
+        "X",
+        "Y"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P04",
+      "task_placeholder": "T03",
+      "planned_order": [
+        "Y",
+        "X"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P05",
+      "task_placeholder": "T01",
+      "planned_order": [
+        "X",
+        "Y"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P05",
+      "task_placeholder": "T02",
+      "planned_order": [
+        "Y",
+        "X"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    },
+    {
+      "participant_placeholder": "P05",
+      "task_placeholder": "T03",
+      "planned_order": [
+        "X",
+        "Y"
+      ],
+      "actual_participant_confirmed": false,
+      "session_completed": false
+    }
+  ],
+  "actual_sessions": [],
+  "rating_anchors": {
+    "relevance_1_to_5": {
+      "1": "Content does not match the instruction",
+      "3": "Partly matches",
+      "5": "Clearly matches"
+    },
+    "coherence_1_to_5": {
+      "1": "Hard to follow with disconnected cuts",
+      "3": "Mostly understandable with some abrupt transitions",
+      "5": "Clear and coherent sequence"
+    }
+  },
+  "timing": "Start after initial viewing; stop when the participant is ready for fine editing. Keep the same timing rule for both conditions."
+}

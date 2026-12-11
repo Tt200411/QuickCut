@@ -24,3 +24,6 @@ deliveries/**/*.zip filter=lfs diff=lfs merge=lfs -text
 deliveries/quickcut-20261117/inputs/** -text -whitespace
 deliveries/quickcut-20261117/outputs/** -text -whitespace
 deliveries/quickcut-20261117/native-drafts/** -text -whitespace
+
+# Keep the published annotation handoff hashes stable across checkouts.
+outputs/experiments/QC-MF-001/B/handoff/reviewed-v1/** -text

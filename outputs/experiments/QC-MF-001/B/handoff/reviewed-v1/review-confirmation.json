@@ -1,0 +1,23 @@
+{
+  "experiment_id": "QC-MF-001",
+  "review_date_local": "2026-12-11",
+  "timezone": "Asia/Shanghai",
+  "reviewer": "Project member B, as reported by the user in chat",
+  "user_statements": [
+    "我复核了 没有问题",
+    "全部复核好了 下一步"
+  ],
+  "scope": "All 40 assisted-draft queries and their proposed labels; no corrections reported.",
+  "basis": "Explicit user confirmation in chat. Browser per-query completion controls were still at 0/40 at capture; this package records the chat confirmation, not a per-query UI audit.",
+  "human_review_reported": true,
+  "independent_blind_annotation": false,
+  "annotation_status": "assisted_review_user_confirmed_pending_C_adjudication",
+  "dataset_frozen": false,
+  "human_verified_dataset": false,
+  "boundary_precision": "Approximate source-time proposals accepted without reported correction; not demonstrated frame-accurate.",
+  "protocol_action_for_C": "Decide whether assisted review is acceptable. If two independent unassisted human raters are required, obtain B labels from an unexposed rater using the untouched blind package. Do not silently describe this version as independent human annotation.",
+  "remaining_method_questions": "Original visual/wording uncertainties remain documented for C; a global user confirmation is not a recorded per-issue adjudication.",
+  "draft_annotations_sha256": "533813d17cd094dfbf690a90d6bbc061f30725bfc2c9b354167230c35e3053c1",
+  "query_version_sha256": "4a7682316f5e4d636fc58e07e8a5506b578aed9e1a08dccbc299cbbf14a73249",
+  "blind_package_sha256": "a282a65f13ef4f11fd84792f07241ffcdaa961d2b031bace9ed65ef3fa60140b"
+}

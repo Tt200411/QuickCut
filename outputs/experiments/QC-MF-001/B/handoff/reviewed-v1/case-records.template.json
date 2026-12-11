@@ -1,0 +1,23 @@
+{
+  "status": "Waiting for independent annotation completion and C frozen evaluation results.",
+  "cases": [],
+  "target_count": "2-3",
+  "case_fields": {
+    "case_id": null,
+    "query_id": null,
+    "case_type": null,
+    "source_video_id": null,
+    "ground_truth_intervals": [],
+    "single_frame_selected_interval": null,
+    "five_frame_selected_interval": null,
+    "observed_improvement_or_failure": "",
+    "action_cut_off": null,
+    "evidence_files": []
+  },
+  "case_types": [
+    "improvement",
+    "retrieval_failure",
+    "action_truncation"
+  ],
+  "rule": "Select cases from actual frozen outputs, retaining failures rather than reporting improvements only."
+}

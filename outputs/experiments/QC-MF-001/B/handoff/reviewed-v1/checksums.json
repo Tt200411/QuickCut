@@ -1,0 +1,19 @@
+{
+  "annotation_status": "assisted_review_user_confirmed_pending_C_adjudication",
+  "frozen": false,
+  "files": {
+    "action-intervals-B.csv": "bcf4ea56375044986165d9939971414ecd31d96ddc090220ee3957c6b716d5f5",
+    "B-reviewed-labels.json": "942aec2144cd685876936df67fcebfd175fd82287e0ffd7b0bdefdbc83b9e2f5",
+    "B-reviewed-progress.json": "e847e96a9214b72dc0a08be6d7263459e1b52ce81898a41fb53997a97cdb840b",
+    "blind-test-schedule.plan.json": "d7a80b5ffd2a4bd2c1989ff6f27617b4b11c010617dd7b7862767ea2d8b109ba",
+    "case-records.template.json": "dc68ebab5f337ece16fcad0a81129ccf80daabeec24745de2625d75798cb22c5",
+    "method-review-issues.json": "f6db2c8599738b5157d290b58e8a6df967d1adfe20bfcc18230bd327fb8bde77",
+    "query-annotation-sheet-B.csv": "29e8c3028b9cc72bc9966a92044238cac84bc0abe17b24603151b328a2f22616",
+    "README.md": "64df02d5c1c1181c695b1a00ca1b7af886729961c7f9ecc0af558312834b1a19",
+    "review-confirmation.json": "74dc3942d764c9f214ecb81d356fac1cd29a59bb2fc5d645765d962f38c813c7",
+    "segment-index.csv": "b9903716c533005dc483245a8584082ab91db9878649caebf6e841a437e8c7c5",
+    "source-references.json": "74ebc7f76a17053b2f4a1b89d793e368ac69a8ea670a93d9ae83dff572b0a941",
+    "user-study-records.csv": "03fcda7424766a2efbb58d782aaa3bec849094712ddf4e02bbff35df614d337e",
+    "user-study.template.json": "71b5f56773c5da430e6909ed03ca2e62db14f97b720a4c865ccdd73ab7797e13"
+  }
+}

@@ -1,0 +1,278 @@
+{
+  "count": 34,
+  "note": "Original draft flags preserved; user globally accepted the labels, but no C adjudication is recorded.",
+  "issues": [
+    {
+      "query_id": "SC01",
+      "semantic_text": "一名徒步者沿着乡间土路行走",
+      "issue": "Replay the small distant person in H1 at 15-28.63 s and H2 at 15-19.61 s before fixing the last positive window.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC03",
+      "semantic_text": "小路两侧是稀疏的树木和枯草",
+      "issue": "H2 has dense woodland mainly on one side, so it is not included under a literal both-sides reading.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC04",
+      "semantic_text": "树干前方是一片开阔的田野",
+      "issue": "H3 has a smaller, more distant trunk; clarify whether the query requires a large foreground trunk. H1 also contains distant trunks but was excluded conservatively.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC07",
+      "semantic_text": "航拍视角下穿过田野的乡间小路",
+      "issue": "The frames support forward camera movement, but do not establish an aerial viewpoint or drone platform. Treat these as uncertain candidates, not confirmed aerial positives.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC09",
+      "semantic_text": "从树下望向开阔的乡村景色",
+      "issue": "H1 mainly shows a branch in the upper-right corner; confirm the intended meaning of viewing from under a tree.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC10",
+      "semantic_text": "近处草丛遮挡部分远处田野",
+      "issue": "U is visibly wetland, while H2 foreground includes dry fern litter. Review the intended scope of grass and field; R/T may be additional weak matches under a broad reading.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC11",
+      "semantic_text": "远处有树木的平坦乡间草地",
+      "issue": "Wetland U is included as open level grassland; the mountain-guide footage is excluded from this flat-field query.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC12",
+      "semantic_text": "一条道路从镜头前方通向远处树林",
+      "issue": "T/H1 approach isolated trees with a distant woodland line; H2 runs beside woodland. Confirm whether these satisfy toward a forest rather than merely toward trees.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC13",
+      "semantic_text": "树枝从画面上方伸向天空",
+      "issue": "R contains tall roadside branches rather than a dominant overhead branch. Guide footage at 63-78 s has bare shrubs, but not a clear overhead branch, and was excluded.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC14",
+      "semantic_text": "傍晚阳光落在草地和低矮植被上",
+      "issue": "Other countryside sources show low angled daylight but no unambiguous evening sun, so they were excluded.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC15",
+      "semantic_text": "航拍画面展示树林旁边的道路",
+      "issue": "The aerial requirement cannot be confirmed from these low-viewpoint frames. Candidate-only labels until a human resolves that requirement.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC17",
+      "semantic_text": "开阔的草地与一带树木相邻",
+      "issue": "Guide footage at roughly 12-36 s also shows grassy slopes adjoining woodland; omitted from the main proposal because the terrain/vegetation boundary is ambiguous. Check this source for additional positives.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC19",
+      "semantic_text": "徒步者背对镜头走在户外小路上",
+      "issue": "H2 begins at a side/back angle. The distant H1 endpoint remains uncertain, as for SC01.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "SC20",
+      "semantic_text": "树下有一段被草地包围的小路",
+      "issue": "The under-tree extent is ambiguous: H1 branch mostly frames the camera, and T approaches the tree gradually. Replay T at 12-24 s before fixing the onset.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC01",
+      "semantic_text": "一个人沿着乡间小路持续向前行走",
+      "issue": "H1 endpoint is uncertain after 15 s; distant posture alone is insufficient to prove continued walking. Review H2 final window and the exact entry times. AC06 also needs a back-view check in early H2.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC02",
+      "semantic_text": "讲解员侧身把一只手抬至脸旁，随后放下",
+      "issue": "Approximate boundaries within about 0.25 s. Earlier 5-8 s gesture is lower and less exact; 107-109 s mainly presents an open palm; 111-113 s raises both hands. These are excluded under the exact wording.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC03",
+      "semantic_text": "一个徒步者沿着小路逐渐走远",
+      "issue": "H1 endpoint is uncertain after 15 s; distant posture alone is insufficient to prove continued walking. Review H2 final window and the exact entry times. AC06 also needs a back-view check in early H2.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC04",
+      "semantic_text": "一个人从树旁走过",
+      "issue": "H2 begins with the walker already emerging beside the trunk. H3 is a depth/adjacency ambiguity: image-plane crossing does not prove walking immediately beside the tree. H1 may supply further tree-passing instances; not asserted from distant frames.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC05",
+      "semantic_text": "一个人沿着树林边缘的小路行走",
+      "issue": "Review distant movement in the final short window; H1/H3 are open-field tree-framed views, not included as clear woodland-edge paths.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC06",
+      "semantic_text": "一个人背对镜头沿道路向前走",
+      "issue": "H1 endpoint is uncertain after 15 s; distant posture alone is insufficient to prove continued walking. Review H2 final window and the exact entry times. AC06 also needs a back-view check in early H2.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC07",
+      "semantic_text": "一个人穿过草地旁边的小路",
+      "issue": "H1 endpoint is uncertain after 15 s; distant posture alone is insufficient to prove continued walking. Review H2 final window and the exact entry times. AC06 also needs a back-view check in early H2.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC08",
+      "semantic_text": "一个徒步者沿着田野中的道路移动",
+      "issue": "H1 endpoint is uncertain after 15 s; distant posture alone is insufficient to prove continued walking. Review H2 final window and the exact entry times. AC06 also needs a back-view check in early H2.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC09",
+      "semantic_text": "一个人从画面一侧走进来，沿土路走向画面中部",
+      "issue": "Entry is about 0.5 s; distinguish the short entry event from all later walking windows. H2 starts with the person already in view and is not included.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC10",
+      "semantic_text": "徒步者继续沿着林间道路前进",
+      "issue": "The literal query says a road within woodland, but this source is at the woodland edge. No clearly enclosed forest-road positive is established. These are only possible matches; C may need to clarify or replace the query.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC11",
+      "semantic_text": "航拍镜头向前飞过一条乡间小路",
+      "issue": "Forward low-level movement is visible, but drone/aerial platform is not visually established. AC12 also requires movement toward woodland, and AC15 requires approaching a roadside tree. These are candidate-only intervals; verify every window against the exact wording.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC12",
+      "semantic_text": "无人机镜头沿道路向树林方向推进",
+      "issue": "Forward low-level movement is visible, but drone/aerial platform is not visually established. AC12 also requires movement toward woodland, and AC15 requires approaching a roadside tree. These are candidate-only intervals; verify every window against the exact wording.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC13",
+      "semantic_text": "镜头缓慢横移，湿地树木与远处林线发生相对移动",
+      "issue": "The motion continues across the source boundaries; do not interpret the source ends as a complete natural event.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC14",
+      "semantic_text": "镜头沿着草地上蜿蜒的小路移动",
+      "issue": "R is much straighter and is excluded under a strict winding-path reading; review as a possible additional source if mild bends count.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC15",
+      "semantic_text": "航拍镜头低位沿乡间土路向前，逐渐接近路旁的树",
+      "issue": "Forward low-level movement is visible, but drone/aerial platform is not visually established. AC12 also requires movement toward woodland, and AC15 requires approaching a roadside tree. These are candidate-only intervals; verify every window against the exact wording.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC16",
+      "semantic_text": "镜头横移时，近处树木短暂遮住低悬的夕阳",
+      "issue": "Two approximate occlusion events near 13-15 s and 18-20 s. The latter starts before the 18 s boundary; 15-18 s is a partial-event candidate. Opening 0-3 s starts already partially occluded. Resolve partial-event policy before freezing.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC17",
+      "semantic_text": "风吹动前景中的草和芒草",
+      "issue": "Conservative candidates only. Window 84-87 s and 105-108 s include edits; only their visible grass portion is relevant. U also has moving foreground plants, but camera parallax makes wind attribution uncertain. Additional positives need playback, especially U and other guide landscape shots.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC18",
+      "semantic_text": "一名徒步者走过镜头前方的草地小路",
+      "issue": "The wording is treated as a near-camera pass, not every later walking window. H2 remains farther from the camera; excluded.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC19",
+      "semantic_text": "画面中的人物沿着树下的小路继续走",
+      "issue": "Under a tree versus beside trees needs clarification. H1 may also qualify under a broad camera-framing interpretation. Do not equate overhead branches at the camera with the person being below a canopy.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    },
+    {
+      "query_id": "AC20",
+      "semantic_text": "航拍视角跟随道路向田野深处移动",
+      "issue": "Forward low-level movement is visible, but drone/aerial platform is not visually established. AC12 also requires movement toward woodland, and AC15 requires approaching a roadside tree. These are candidate-only intervals; verify every window against the exact wording.",
+      "resolution": "",
+      "resolved_by": "",
+      "status": "pending_C_method_review"
+    }
+  ]
+}
