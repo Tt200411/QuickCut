@@ -24,6 +24,8 @@ It records the original prototype and multi-source plan; the maintained multi-so
 - [F：剪映可编辑工程导出、迁移安装与验收状态](docs/team/F-export.md)
 - [E：IndexTTS2 本地部署、参考音频与配音交接](docs/team/E-local-voice.md#indextts2-narration)
 - [MVP capabilities and reuse map](docs/team/mvp-baseline.md)
+- [Single-frame vs. multi-frame retrieval experiment and user study](docs/team/multiframe-retrieval-experiment.zh-CN.md)
+- [QC-MF-001 experiment protocol, 40 draft queries, and labeling worksheets](examples/retrieval_experiment/QC-MF-001/README.md)
 - [A-F workstreams, deliverables, and acceptance criteria](docs/team/workstreams.md)
 - [Module contracts and revision rules](docs/team/contracts.md)
 - [Contract fixtures and validator](examples/team_contracts/README.md)

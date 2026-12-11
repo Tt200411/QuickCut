@@ -89,6 +89,11 @@ class RetrievalConfig:
     # character overlap must not promote that frame into the candidate list.
     minimum_visual_score: float = 0.0
     dedup_by_content_hash: bool = True
+    # A manifest may contain several uniformly spaced frames per segment.
+    # Count=1 deliberately selects the temporal midpoint as the control arm.
+    visual_frame_count: int = 1
+    visual_frame_aggregation: str = "max"
+    predict_broll_tags: bool = True
 
 
 # -------------------------------- helpers ---------------------------------
@@ -228,8 +233,13 @@ class Retriever:
 
     def __init__(self, config: RetrievalConfig | None = None) -> None:
         self.config = config or RetrievalConfig()
+        if type(self.config.visual_frame_count) is not int or not 1 <= self.config.visual_frame_count <= 9:
+            raise ValueError("visual_frame_count must be an integer from 1 to 9")
+        if self.config.visual_frame_aggregation not in {"max", "mean"}:
+            raise ValueError("visual_frame_aggregation must be 'max' or 'mean'")
         self._encoder = None
         self._image_cache: dict[str, list[float]] = {}
+        self._visual_evidence: dict[str, list[dict[str, Any]]] = {}
 
     # ---- scoring ----------------------------------------------------------
 
@@ -240,37 +250,67 @@ class Retriever:
 
     def _image_embedding(self, segment: dict[str, Any], project_root: Path | None,
                          *, fixture: bool = False) -> list[float] | None:
-        for kf in segment.get("keyframes") or []:
-            uri = kf.get("uri", "")
-            ppm = _load_keyframe_bytes(uri, project_root, fixture=fixture)
-            if ppm is None:
-                continue
-            fingerprint = hashlib.sha256(ppm).hexdigest()
-            if fingerprint in self._image_cache:
-                return self._image_cache[fingerprint]
-            try:
-                embedding = self._encoder_lazy().encode_image(ppm)
-                if not embedding or any(not math.isfinite(float(value)) for value in embedding):
-                    raise ValueError("Encoder returned an empty or non-finite embedding")
-            except Exception as exc:
-                raise RetrievalVisualError("KEYFRAME_ENCODING_FAILED", str(exc), uri=uri) from exc
-            self._image_cache[fingerprint] = embedding
-            return embedding
-        return None
+        selected = self._select_keyframes(segment, 1)
+        return self._embedding_for_keyframe(selected[0], project_root, fixture=fixture) if selected else None
+
+    @staticmethod
+    def _select_keyframes(segment: dict[str, Any], count: int) -> list[dict[str, Any]]:
+        """Select the midpoint or uniformly spaced frames in source-time order."""
+        keyframes = list(segment.get("keyframes") or [])
+        keyframes.sort(key=lambda frame: (frame.get("source_time_us", 0), frame.get("uri", "")))
+        if not keyframes:
+            return []
+        selected_count = min(count, len(keyframes))
+        if selected_count == 1:
+            return [keyframes[len(keyframes) // 2]]
+        indices = [round(index * (len(keyframes) - 1) / (selected_count - 1))
+                   for index in range(selected_count)]
+        return [keyframes[index] for index in indices]
+
+    def _embedding_for_keyframe(self, keyframe: dict[str, Any], project_root: Path | None,
+                                *, fixture: bool = False) -> list[float] | None:
+        uri = keyframe.get("uri", "")
+        ppm = _load_keyframe_bytes(uri, project_root, fixture=fixture)
+        if ppm is None:
+            return None
+        fingerprint = hashlib.sha256(ppm).hexdigest()
+        if fingerprint in self._image_cache:
+            return self._image_cache[fingerprint]
+        try:
+            embedding = self._encoder_lazy().encode_image(ppm)
+            if not embedding or any(not math.isfinite(float(value)) for value in embedding):
+                raise ValueError("Encoder returned an empty or non-finite embedding")
+        except Exception as exc:
+            raise RetrievalVisualError("KEYFRAME_ENCODING_FAILED", str(exc), uri=uri) from exc
+        self._image_cache[fingerprint] = embedding
+        return embedding
 
     def _visual_score(self, query_text: str, segment: dict[str, Any],
                       project_root: Path | None, *, fixture: bool = False) -> float:
-        embedding = self._image_embedding(segment, project_root, fixture=fixture)
-        if embedding is None:
+        selected = self._select_keyframes(segment, self.config.visual_frame_count)
+        scored: list[dict[str, Any]] = []
+        for keyframe in selected:
+            # Keep the legacy midpoint helper in the single-frame arm. This
+            # preserves existing callers that patch or subclass that method.
+            embedding = (self._image_embedding(segment, project_root, fixture=fixture)
+                         if self.config.visual_frame_count == 1 else
+                         self._embedding_for_keyframe(keyframe, project_root, fixture=fixture))
+            if embedding is None:
+                continue
+            try:
+                score = float(self._encoder_lazy().score_text_image(query_text, embedding))
+                if not math.isfinite(score):
+                    raise ValueError("Encoder returned a non-finite similarity")
+            except Exception as exc:
+                raise RetrievalVisualError("VISUAL_SCORING_FAILED", str(exc),
+                                           uri=keyframe.get("uri")) from exc
+            scored.append({"source_time_us": keyframe.get("source_time_us"),
+                           "score": round(max(0.0, score), 6)})
+        self._visual_evidence[segment["segment_id"]] = scored
+        if not scored:
             return 0.0
-        try:
-            score = float(self._encoder_lazy().score_text_image(query_text, embedding))
-            if not math.isfinite(score):
-                raise ValueError("Encoder returned a non-finite similarity")
-            return max(0.0, score)
-        except Exception as exc:
-            raise RetrievalVisualError("VISUAL_SCORING_FAILED", str(exc),
-                                       uri=(segment.get("keyframes") or [{}])[0].get("uri")) from exc
+        scores = [frame["score"] for frame in scored]
+        return max(scores) if self.config.visual_frame_aggregation == "max" else sum(scores) / len(scores)
 
     def _broll_tags(self, segment: dict[str, Any], asset: dict[str, Any],
                     project_root: Path | None, *, fixture: bool = False) -> dict[str, Any]:
@@ -440,6 +480,7 @@ class Retriever:
         visual_states = {}
 
         for segment in segments:
+            self._visual_evidence.pop(segment.get("segment_id", ""), None)
             asset = assets_by_id.get(segment.get("asset_id"))
             if asset is None:
                 reasons_dropped.append(f"orphan segment {segment.get('segment_id')} has no asset")
@@ -465,8 +506,12 @@ class Retriever:
                         "VISUAL_NOT_AVAILABLE", "No keyframe was declared; retrieval uses the successful ASR text only", owner="A"), query, segment))
                 else:
                     visual = self._visual_score(semantic_text, segment, project_root, fixture=fixture)
-                    visual_states[segment["segment_id"]] = ("scored" if self._image_embedding(
-                        segment, project_root, fixture=fixture) is not None else "fixture_text_only")
+                    evidence = self._visual_evidence.get(segment["segment_id"], [])
+                    # A test or custom retriever may override _visual_score.
+                    # Preserve the existing embedding-based status/floor path.
+                    has_embedding = bool(evidence) or self._image_embedding(
+                        segment, project_root, fixture=fixture) is not None
+                    visual_states[segment["segment_id"]] = "scored" if has_embedding else "fixture_text_only"
             except RetrievalVisualError as exc:
                 errors.append(_diagnostic(exc, query, segment))
                 continue
@@ -529,7 +574,11 @@ class Retriever:
             if transcript_evidence.get("review_status") == "needs_review":
                 flags.append("transcript_needs_review")
             try:
-                tags = self._broll_tags(segment, asset, project_root, fixture=fixture)
+                tags = (self._broll_tags(segment, asset, project_root, fixture=fixture)
+                        if self.config.predict_broll_tags else {
+                            "status": "not_predicted", "method": "disabled_for_evaluation",
+                            "reason": "B-roll tag scoring is excluded from retrieval evaluation",
+                        })
             except Exception as exc:
                 errors.append(_diagnostic(RetrievalVisualError("LABEL_SCORING_FAILED", str(exc)), query, segment))
                 continue
@@ -540,6 +589,9 @@ class Retriever:
                 "asset_revision": asset.get("revision", 1),
                 "origin": asset["origin"],
                 "visual_score": components["visual"],
+                "visual_frame_count": len(self._visual_evidence.get(segment["segment_id"], [])),
+                "visual_frame_scores": copy.deepcopy(self._visual_evidence.get(segment["segment_id"], [])),
+                "visual_frame_aggregation": self.config.visual_frame_aggregation,
                 "transcript_score": components["transcript"],
                 "description_score": components["description"],
                 "visual_status": visual_status,

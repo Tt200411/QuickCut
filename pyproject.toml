@@ -16,6 +16,7 @@ ui = ["gradio>=5.0"]
 runtime = ["imageio-ffmpeg>=0.5"]
 ingest = ["pillow>=10.0"]
 ml = ["open_clip_torch>=2.30", "torch>=2.4", "torchvision>=0.19", "pillow>=10.0", "transformers>=4.46"]
+experiments = ["matplotlib>=3.8"]
 asr = ["faster-whisper>=1.0"]
 asr-eval = ["opencc-python-reimplemented>=0.1.7"]
 download = ["yt-dlp>=2025.1"]
@@ -40,6 +41,11 @@ all = [
 quickcut = "quickcut.cli:main"
 quickcut-ingest = "quickcut.ingest:main"
 quickcut-web = "quickcut.workbench:main"
+quickcut-eval-retrieval = "quickcut.retrieval_eval:main"
+quickcut-user-study = "quickcut.user_study:main"
+quickcut-report-retrieval = "quickcut.retrieval_report:main"
+quickcut-contact-sheets = "quickcut.contact_sheets:main"
+quickcut-finalize-annotations = "quickcut.annotation:main"
 
 [tool.setuptools.packages.find]
 include = ["quickcut*"]

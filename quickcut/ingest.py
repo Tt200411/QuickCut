@@ -22,7 +22,7 @@ from .media import (MediaError, create_proxy, digest, extract_frames, ffprobe, f
 
 # Version each stage independently: orientation fixes must not reuse old visual
 # artifacts, while an unchanged transcript remains valid.
-STAGE_IMPLEMENTATION_VERSIONS = {"probe": 2, "keyframes": 2, "proxy": 2, "asr": 1}
+STAGE_IMPLEMENTATION_VERSIONS = {"probe": 2, "keyframes": 3, "proxy": 2, "asr": 1}
 
 
 @dataclass(frozen=True)
@@ -52,9 +52,10 @@ class IngestConfig:
     asr_hotwords: str | None = None
     asr_model_revision: str | None = None
     max_attempts: int = 1
+    keyframes_per_segment: int = 1
 
     def validate(self):
-        for name in ("window_us", "coarse_window_us", "proxy_width", "asr_beam_size", "asr_cpu_threads", "asr_num_workers", "max_attempts"):
+        for name in ("window_us", "coarse_window_us", "proxy_width", "keyframes_per_segment", "asr_beam_size", "asr_cpu_threads", "asr_num_workers", "max_attempts"):
             value = getattr(self, name)
             if type(value) is not int or value <= 0:
                 raise ValueError(f"{name} must be a positive integer")
@@ -62,6 +63,8 @@ class IngestConfig:
             raise ValueError("coarse_window_us must be >= window_us")
         if self.proxy_width < 2 or self.proxy_width % 2:
             raise ValueError("proxy_width must be even and >= 2")
+        if self.keyframes_per_segment > 9:
+            raise ValueError("keyframes_per_segment must be <= 9")
         if self.asr not in {"none", "faster-whisper"}:
             raise ValueError("asr must be none or faster-whisper (no silent auto fallback)")
         if not self.asr_model.strip():
@@ -236,7 +239,8 @@ def _process(root, record, config, tools, model_context, report):
 
     def frame_action(directory):
         shots = [s for s in copy.deepcopy(segments) if s["granularity"] == "coarse_shot"]
-        extract_frames(source, frames, shots, directory, metadata["video"]["stream_index"])
+        extract_frames(source, frames, shots, directory, metadata["video"]["stream_index"],
+                       config.keyframes_per_segment)
         paths = []
         for segment in shots:
             for frame in segment["keyframes"]:
@@ -247,7 +251,9 @@ def _process(root, record, config, tools, model_context, report):
 
     try:
         shots = _run_stage(root, record, "keyframes", {**tools, "window_us": config.window_us,
-                          "coarse_window_us": config.coarse_window_us, "pillow": _package_version("pillow")},
+                          "coarse_window_us": config.coarse_window_us,
+                          "keyframes_per_segment": config.keyframes_per_segment,
+                          "pillow": _package_version("pillow")},
                           frame_action, lambda shots: all(valid_png(resolve_uri(root, frame["uri"]))
                           for shot in shots for frame in shot["keyframes"]), report, config)
     except StageFailure as exc:
@@ -474,6 +480,8 @@ def main(argv=None) -> int:
     parser.add_argument("--window", type=float, default=3)
     parser.add_argument("--coarse-window", type=float, default=30)
     parser.add_argument("--proxy-width", type=int, default=640)
+    parser.add_argument("--keyframes-per-segment", type=int, default=1,
+                        help="Uniformly sample 1-9 frames in each shot window (use 5 for retrieval experiments)")
     parser.add_argument("--asr", choices=["none", "faster-whisper"], default="none")
     parser.add_argument("--asr-model", default="tiny")
     parser.add_argument("--asr-language")
@@ -501,7 +509,8 @@ def main(argv=None) -> int:
                 item["path"] = path.parent / item["path"]
                 sources.append(SourceSpec(**item))
         config = IngestConfig(window_us=us(args.window), coarse_window_us=us(args.coarse_window),
-                              proxy_width=args.proxy_width, asr=args.asr, asr_model=args.asr_model,
+                              proxy_width=args.proxy_width, keyframes_per_segment=args.keyframes_per_segment,
+                              asr=args.asr, asr_model=args.asr_model,
                               asr_language=args.asr_language, asr_device=args.asr_device,
                               asr_compute_type=args.asr_compute_type, asr_model_revision=args.asr_model_revision,
                               asr_beam_size=args.asr_beam_size, asr_cpu_threads=args.asr_cpu_threads,

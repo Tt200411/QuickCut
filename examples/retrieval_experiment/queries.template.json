@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "kind": "QuickCutRetrievalEvaluation",
+  "dataset_id": "quickcut-retrieval-heldout-v1",
+  "queries": [
+    {
+      "query_id": "scene-001",
+      "split": "test",
+      "category": "scene",
+      "semantic_text": "Replace this with a natural-language scene query",
+      "source_video_ids": ["sha256:REPLACE_WITH_ASSET_CONTENT_HASH"],
+      "relevant_segment_ids": ["REPLACE_WITH_EVERY_RELEVANT_SEGMENT_ID"],
+      "allowed_origins": ["user"]
+    },
+    {
+      "query_id": "action-001",
+      "split": "test",
+      "category": "action",
+      "semantic_text": "Replace this with a temporal action query",
+      "source_video_ids": ["sha256:REPLACE_WITH_ASSET_CONTENT_HASH"],
+      "relevant_segment_ids": ["REPLACE_WITH_EVERY_RELEVANT_SEGMENT_ID"],
+      "allowed_origins": ["user"]
+    }
+  ]
+}
