@@ -1,0 +1,48 @@
+{
+  "sources": [
+    {
+      "filename": "broll-02-countryside-aerial.mp4",
+      "sha256": "ff58b7f8603f19621f39de7bd2f70bee6d9eaef9a8ab26ca389b45c6a1c7a484",
+      "asset_id": "asset-078b13a87f144c8787c649466cd1d00b",
+      "source_key": "outdoor-15461936"
+    },
+    {
+      "filename": "broll-01-trail-aerial.mp4",
+      "sha256": "c74037e683729ed6f28b4ae6033f51ce6606a2914c495afe9a599124e648ae32",
+      "asset_id": "asset-33d6ab6478f9459593bc4365065f1273",
+      "source_key": "outdoor-15461947"
+    },
+    {
+      "filename": "long-02-countryside-sunset.mp4",
+      "sha256": "cc7f159dce98ff4af051f73f108863aa00db5d01f923e8ffa07ba3fadd07eb55",
+      "asset_id": "asset-6e4e5fa7e5dd4ab4b1db9d0242f9591e",
+      "source_key": "outdoor-12444624"
+    },
+    {
+      "filename": "short-01-trail-back-view.mp4",
+      "sha256": "b11de2acb26d6de3d3985ae5ae95d56051b08e993cfe28c6be31f9004a5f4a86",
+      "asset_id": "asset-8a276f1ab2a94c3da92121ae3edd925d",
+      "source_key": "outdoor-15461943"
+    },
+    {
+      "filename": "short-02-hiker-by-forest.mp4",
+      "sha256": "29c32a7a411b06e64c4a0f640c0227656aecbc6d757e9522838da20337d28fb6",
+      "asset_id": "asset-8f8a194d886d4c43bc2acd0c40b100b0",
+      "source_key": "outdoor-15461945"
+    },
+    {
+      "filename": "long-01-mandarin-park-guide.webm",
+      "sha256": "30a13e6e9689e25757da623350e3cfd58f8a6884878c4f8749b5635d615d1d58",
+      "asset_id": "asset-9d80832c78fb4c4fae2d8e46b14aff62",
+      "source_key": "outdoor-yangmingshan-lengshuikeng"
+    },
+    {
+      "filename": "short-03-hiker-on-path.mp4",
+      "sha256": "70ec7d3ae6f75792291a2e612c1c066e436d993992c3128af80a94e16be9fca2",
+      "asset_id": "asset-adf861feeee8442f84e8a2e5c75c8d36",
+      "source_key": "outdoor-15461949"
+    }
+  ],
+  "source_directory_in_repository": "materials/A-countryside/media/",
+  "query_version_sha256": "4a7682316f5e4d636fc58e07e8a5506b578aed9e1a08dccbc299cbbf14a73249"
+}

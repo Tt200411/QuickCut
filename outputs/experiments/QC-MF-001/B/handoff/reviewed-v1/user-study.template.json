@@ -1,0 +1,32 @@
+{
+  "status": "not_started",
+  "sessions": [],
+  "session_fields": {
+    "participant_id": null,
+    "task_id": null,
+    "task_category": null,
+    "blind_condition": null,
+    "presentation_order": null,
+    "seconds_to_ready": null,
+    "displayed_shots": null,
+    "retained_shots": null,
+    "replaced_shots": null,
+    "retrimmed_shots": null,
+    "relevance_1_to_5": null,
+    "coherence_1_to_5": null,
+    "confidence_1_to_5": null,
+    "decision_notes": ""
+  },
+  "timing_definition": "Start after viewing the initial cut; stop when the participant is ready to continue fine editing.",
+  "blind_conditions": [
+    "X",
+    "Y"
+  ],
+  "mapping_owner": "C; do not disclose the mapping during testing.",
+  "rules": [
+    "Use the same footage and instruction for X/Y.",
+    "Alternate X/Y presentation order.",
+    "Record actual counts and timing; replacement and retrim operations may overlap.",
+    "Relevance and coherence are separate ratings; confidence is optional and does not replace them."
+  ]
+}
