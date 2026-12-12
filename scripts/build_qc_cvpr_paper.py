@@ -6,7 +6,9 @@ Evidence claims are deliberately bounded to preliminary results.
 """
 from __future__ import annotations
 
+import os
 import pathlib
+import shutil
 import subprocess
 from html import escape
 
@@ -26,7 +28,7 @@ OUT = ROOT / "docs/paper/QC-MF-001"
 FIG = OUT / "figures"
 PDF = OUT / "QC-MF-001-CVPR-draft.pdf"
 TEX = OUT / "QC-MF-001-CVPR-draft.tex"
-TECTONIC = pathlib.Path("/Users/zicheng/.workbuddy/binaries/tectonic/0.17.0/tectonic")
+TECTONIC = pathlib.Path(os.environ.get("TECTONIC") or shutil.which("tectonic") or "")
 
 
 def make_figure():

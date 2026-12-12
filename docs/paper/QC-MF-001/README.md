@@ -11,4 +11,4 @@ Rebuild with:
 python scripts/build_qc_cvpr_paper.py
 ```
 
-The build script regenerates the figure and compiles the existing `.tex` with Tectonic at `/Users/zicheng/.workbuddy/binaries/tectonic/0.17.0/tectonic`.
+The build script regenerates the figure and compiles the existing `.tex` with Tectonic. Set `TECTONIC` to a Tectonic executable or place `tectonic` on `PATH` before rebuilding.
