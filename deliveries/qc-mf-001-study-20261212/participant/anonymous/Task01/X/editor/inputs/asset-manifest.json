@@ -1,0 +1,60 @@
+{
+  "kind": "AssetManifest",
+  "schema_version": "0.1.0",
+  "document_id": "manifest",
+  "project_id": "Task01-X",
+  "revision": 1,
+  "fixtures_only": false,
+  "inputs": [],
+  "assets": [
+    {
+      "asset_id": "source",
+      "revision": 1,
+      "media_kind": "video",
+      "uri": "source.webm",
+      "duration_us": 113380000,
+      "content_hash": "sha256:30a13e6e9689e25757da623350e3cfd58f8a6884878c4f8749b5635d615d1d58",
+      "audio": {
+        "present": true
+      }
+    }
+  ],
+  "segments": [
+    {
+      "segment_id": "segment-00",
+      "asset_id": "source",
+      "asset_revision": 1,
+      "source_range_us": {
+        "begin": 45000000,
+        "end": 48000000
+      }
+    },
+    {
+      "segment_id": "segment-01",
+      "asset_id": "source",
+      "asset_revision": 1,
+      "source_range_us": {
+        "begin": 88000000,
+        "end": 89000000
+      }
+    },
+    {
+      "segment_id": "segment-02",
+      "asset_id": "source",
+      "asset_revision": 1,
+      "source_range_us": {
+        "begin": 51000000,
+        "end": 54000000
+      }
+    },
+    {
+      "segment_id": "segment-03",
+      "asset_id": "source",
+      "asset_revision": 1,
+      "source_range_us": {
+        "begin": 48000000,
+        "end": 51000000
+      }
+    }
+  ]
+}

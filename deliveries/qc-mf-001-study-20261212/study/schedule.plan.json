@@ -1,0 +1,62 @@
+{
+  "record_type": "plan_only",
+  "participants_recruited": 0,
+  "planned_participants": [
+    {
+      "placeholder_id": "P01",
+      "task_order": [
+        "Task01",
+        "Task02",
+        "Task03"
+      ],
+      "condition_order": {
+        "Task01": "XY",
+        "Task02": "YX",
+        "Task03": "XY"
+      },
+      "status": "not_run"
+    },
+    {
+      "placeholder_id": "P02",
+      "task_order": [
+        "Task02",
+        "Task03",
+        "Task01"
+      ],
+      "condition_order": {
+        "Task01": "YX",
+        "Task02": "XY",
+        "Task03": "YX"
+      },
+      "status": "not_run"
+    },
+    {
+      "placeholder_id": "P03",
+      "task_order": [
+        "Task03",
+        "Task01",
+        "Task02"
+      ],
+      "condition_order": {
+        "Task01": "XY",
+        "Task02": "YX",
+        "Task03": "YX"
+      },
+      "status": "not_run"
+    },
+    {
+      "placeholder_id": "P04",
+      "task_order": [
+        "Task03",
+        "Task02",
+        "Task01"
+      ],
+      "condition_order": {
+        "Task01": "YX",
+        "Task02": "XY",
+        "Task03": "XY"
+      },
+      "status": "not_run"
+    }
+  ]
+}

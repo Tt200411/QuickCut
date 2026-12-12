@@ -1,0 +1,216 @@
+{
+  "source": "C v3 anonymous initial timelines",
+  "conditions_revealed": false,
+  "projects": [
+    {
+      "task_id": "Task01",
+      "variant": "X",
+      "initial_clip_count": 4,
+      "clips": [
+        {
+          "clip_id": "clip-video-1",
+          "source_range_us": {
+            "begin": 45000000,
+            "end": 48000000
+          }
+        },
+        {
+          "clip_id": "clip-video-2",
+          "source_range_us": {
+            "begin": 88000000,
+            "end": 89000000
+          }
+        },
+        {
+          "clip_id": "clip-video-3",
+          "source_range_us": {
+            "begin": 51000000,
+            "end": 54000000
+          }
+        },
+        {
+          "clip_id": "clip-video-4",
+          "source_range_us": {
+            "begin": 48000000,
+            "end": 51000000
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "Task01",
+      "variant": "Y",
+      "initial_clip_count": 4,
+      "clips": [
+        {
+          "clip_id": "clip-video-1",
+          "source_range_us": {
+            "begin": 45000000,
+            "end": 48000000
+          }
+        },
+        {
+          "clip_id": "clip-video-2",
+          "source_range_us": {
+            "begin": 91000000,
+            "end": 92000000
+          }
+        },
+        {
+          "clip_id": "clip-video-3",
+          "source_range_us": {
+            "begin": 51000000,
+            "end": 54000000
+          }
+        },
+        {
+          "clip_id": "clip-video-4",
+          "source_range_us": {
+            "begin": 48000000,
+            "end": 51000000
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "Task02",
+      "variant": "X",
+      "initial_clip_count": 4,
+      "clips": [
+        {
+          "clip_id": "clip-video-1",
+          "source_range_us": {
+            "begin": 45000000,
+            "end": 48000000
+          }
+        },
+        {
+          "clip_id": "clip-video-2",
+          "source_range_us": {
+            "begin": 42000000,
+            "end": 45000000
+          }
+        },
+        {
+          "clip_id": "clip-video-3",
+          "source_range_us": {
+            "begin": 52000000,
+            "end": 53000000
+          }
+        },
+        {
+          "clip_id": "clip-video-4",
+          "source_range_us": {
+            "begin": 48000000,
+            "end": 51000000
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "Task02",
+      "variant": "Y",
+      "initial_clip_count": 4,
+      "clips": [
+        {
+          "clip_id": "clip-video-1",
+          "source_range_us": {
+            "begin": 45000000,
+            "end": 48000000
+          }
+        },
+        {
+          "clip_id": "clip-video-2",
+          "source_range_us": {
+            "begin": 12000000,
+            "end": 15000000
+          }
+        },
+        {
+          "clip_id": "clip-video-3",
+          "source_range_us": {
+            "begin": 48000000,
+            "end": 51000000
+          }
+        },
+        {
+          "clip_id": "clip-video-4",
+          "source_range_us": {
+            "begin": 52000000,
+            "end": 53000000
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "Task03",
+      "variant": "X",
+      "initial_clip_count": 4,
+      "clips": [
+        {
+          "clip_id": "clip-video-1",
+          "source_range_us": {
+            "begin": 0,
+            "end": 3000000
+          }
+        },
+        {
+          "clip_id": "clip-video-2",
+          "source_range_us": {
+            "begin": 36000000,
+            "end": 39000000
+          }
+        },
+        {
+          "clip_id": "clip-video-3",
+          "source_range_us": {
+            "begin": 49000000,
+            "end": 50000000
+          }
+        },
+        {
+          "clip_id": "clip-video-4",
+          "source_range_us": {
+            "begin": 39000000,
+            "end": 42000000
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "Task03",
+      "variant": "Y",
+      "initial_clip_count": 4,
+      "clips": [
+        {
+          "clip_id": "clip-video-1",
+          "source_range_us": {
+            "begin": 12000000,
+            "end": 15000000
+          }
+        },
+        {
+          "clip_id": "clip-video-2",
+          "source_range_us": {
+            "begin": 0,
+            "end": 3000000
+          }
+        },
+        {
+          "clip_id": "clip-video-3",
+          "source_range_us": {
+            "begin": 42000000,
+            "end": 45000000
+          }
+        },
+        {
+          "clip_id": "clip-video-4",
+          "source_range_us": {
+            "begin": 67000000,
+            "end": 68000000
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "VoicePackage",
+  "schema_version": "0.1.0",
+  "document_id": "voice",
+  "project_id": "Task01-Y",
+  "revision": 1,
+  "fixtures_only": false,
+  "inputs": [
+    {
+      "kind": "StoryPlan",
+      "document_id": "story",
+      "revision": 1
+    }
+  ],
+  "status": "ready",
+  "mode": "measure",
+  "errors": [],
+  "assets": [],
+  "cues": [],
+  "measurement_source": "empty_no_narration",
+  "note": "无旁白，空资产与空cue；未运行TTS"
+}
