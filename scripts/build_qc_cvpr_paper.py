@@ -1,12 +1,13 @@
-"""Build a six-page CVPR-style course paper for QC-MF-001.
+"""Build the six-page CVPR-style course paper for QC-MF-001.
 
-The PDF is generated with ReportLab because no LaTeX compiler is available on
-this machine. A portable LaTeX source is written alongside it for Overleaf/CVPR
-template use. Evidence claims are deliberately bounded to preliminary results.
+The architecture figure is generated with Pillow. The PDF is compiled from the
+portable LaTeX source with Tectonic; ReportLab helpers remain only as a fallback.
+Evidence claims are deliberately bounded to preliminary results.
 """
 from __future__ import annotations
 
 import pathlib
+import subprocess
 from html import escape
 
 from PIL import Image, ImageDraw, ImageFont
@@ -25,6 +26,7 @@ OUT = ROOT / "docs/paper/QC-MF-001"
 FIG = OUT / "figures"
 PDF = OUT / "QC-MF-001-CVPR-draft.pdf"
 TEX = OUT / "QC-MF-001-CVPR-draft.tex"
+TECTONIC = pathlib.Path("/Users/zicheng/.workbuddy/binaries/tectonic/0.17.0/tectonic")
 
 
 def make_figure():
@@ -363,10 +365,23 @@ Zhang Zicheng (21320881) completed C environment, adjudication/scoring closure, 
     TEX.write_text(tex, encoding="utf-8")
 
 
+def compile_with_tectonic():
+    if not TECTONIC.exists():
+        raise SystemExit(f"Tectonic not found at {TECTONIC}")
+    result = subprocess.run(
+        [str(TECTONIC), "-X", "compile", TEX.name, "--outdir", "."],
+        cwd=OUT, capture_output=True, text=True,
+    )
+    print(result.stdout[-4000:], end="")
+    if result.returncode != 0:
+        raise SystemExit(result.stderr[-4000:])
+
+
 def main():
     figure = make_figure()
-    build_pdf(figure)
-    write_tex()
+    if not TEX.exists():
+        write_tex()
+    compile_with_tectonic()
     pages = len(PdfReader(str(PDF)).pages)
     print(f"PDF={PDF} pages={pages} TEX={TEX} figure={figure}")
     if pages != 6:
