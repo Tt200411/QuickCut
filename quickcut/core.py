@@ -99,8 +99,13 @@ def _index_id(
     stride: float,
     encoder: str,
     transcript_backend: str = "none",
+    visual_frame_count: int = 1,
+    visual_frame_aggregation: str = "max",
+    encoder_profile: dict[str, Any] | None = None,
 ) -> str:
     key = f"{video_path.resolve()}|{source_size}|{source_mtime:.6f}|{window}|{stride}|{encoder}|{transcript_backend}"
+    key += json.dumps({"frame_count": visual_frame_count, "aggregation": visual_frame_aggregation,
+                       "strategy": "bin_midpoints_v1", "encoder_profile": encoder_profile or {}}, sort_keys=True)
     return hashlib.sha1(key.encode()).hexdigest()[:16]
 
 
@@ -142,6 +147,19 @@ def find_manifest(cache_dir: str | Path, index_id: str) -> IndexManifest:
     return load_manifest(_cache_path(Path(cache_dir), index_id))
 
 
+def _encoder_profile(encoder) -> dict[str, Any]:
+    profile = encoder.profile() if hasattr(encoder, "profile") else {"encoder": encoder.name}
+    return {key: value for key, value in profile.items()
+            if key not in {"requested_mode", "fallback_reason", "calibrated", "device"}}
+
+
+def _validate_sampling(frame_count: int, aggregation: str) -> None:
+    if type(frame_count) is not int or frame_count not in (1, 5):
+        raise ValueError("visual_frame_count must be 1 or 5")
+    if aggregation != "max":
+        raise ValueError("visual_frame_aggregation must be max")
+
+
 def _manifest_has_keyframes(manifest: IndexManifest) -> bool:
     """Only reuse visual indexes backed by the PNGs we actually extracted.
 
@@ -154,15 +172,21 @@ def _manifest_has_keyframes(manifest: IndexManifest) -> bool:
     for shot in manifest.shots:
         if not shot.keyframe:
             return False
-        try:
-            with Path(shot.keyframe).open("rb") as frame:
-                if frame.read(8) != b"\x89PNG\r\n\x1a\n":
-                    return False
-                frame.seek(-12, 2)
-                if frame.read() != b"\x00\x00\x00\x00IEND\xaeB`\x82":
-                    return False
-        except (OSError, ValueError):
+        if any(len(values) != manifest.visual_frame_count for values in
+               (shot.frame_timestamps, shot.frame_keyframes, shot.frame_embeddings)):
             return False
+        if any(not vector for vector in shot.frame_embeddings):
+            return False
+        for path in {shot.keyframe, *shot.frame_keyframes}:
+            try:
+                with Path(path).open("rb") as frame:
+                    if frame.read(8) != b"\x89PNG\r\n\x1a\n":
+                        return False
+                    frame.seek(-12, 2)
+                    if frame.read() != b"\x00\x00\x00\x00IEND\xaeB`\x82":
+                        return False
+            except (OSError, ValueError):
+                return False
     return True
 
 
@@ -175,7 +199,10 @@ def build_index(
     encoder_mode: str | None = None,
     asr_mode: str | None = None,
     force: bool = False,
+    visual_frame_count: int = 1,
+    visual_frame_aggregation: str = "max",
 ) -> IndexManifest:
+    _validate_sampling(visual_frame_count, visual_frame_aggregation)
     video_path = Path(video_path).expanduser().resolve()
     if not video_path.exists():
         raise FileNotFoundError(video_path)
@@ -184,9 +211,11 @@ def build_index(
         raise ValueError("window and stride must be positive finite seconds")
     metadata = probe_video(video_path)
     encoder = make_encoder(encoder_mode)
+    encoder_profile = _encoder_profile(encoder)
     asr = make_asr(asr_mode)
     index_id = _index_id(
-        video_path, metadata["size"], video_path.stat().st_mtime, window, stride, encoder.name, asr.name
+        video_path, metadata["size"], video_path.stat().st_mtime, window, stride, encoder.name, asr.name,
+        visual_frame_count, visual_frame_aggregation, encoder_profile,
     )
     existing = _cache_path(Path(cache_dir), index_id)
     if existing.exists() and not force:
@@ -202,17 +231,24 @@ def build_index(
     start = 0.0
     while start < duration:
         end = min(duration, start + window)
-        midpoint = (start + end) / 2
-        try:
-            ppm = extract_keyframe(video_path, midpoint)
-            embedding = encoder.encode_image(ppm)
-            keyframe_path = keyframe_dir / f"shot-{len(shots):04d}.png"
-            keyframe_path.write_bytes(ppm_to_png(ppm))
-        except Exception as exc:
-            raise RuntimeError(f"Unable to encode keyframe at {midpoint:.2f}s: {exc}") from exc
+        timestamps = [round(start + (end - start) * (i + 0.5) / visual_frame_count, 3)
+                      for i in range(visual_frame_count)]
+        embeddings, keyframes = [], []
+        for frame_idx, timestamp in enumerate(timestamps):
+            try:
+                ppm = extract_keyframe(video_path, timestamp)
+                embeddings.append(encoder.encode_image(ppm))
+                suffix = "" if visual_frame_count == 1 else f"-frame-{frame_idx}"
+                keyframe_path = keyframe_dir / f"shot-{len(shots):04d}{suffix}.png"
+                keyframe_path.write_bytes(ppm_to_png(ppm))
+                keyframes.append(str(keyframe_path))
+            except Exception as exc:
+                raise RuntimeError(f"Unable to encode keyframe at {timestamp:.2f}s: {exc}") from exc
+        # 旧字段保留窗口中点，供 VLM 和 montage 使用；检索独立聚合逐帧分数。
+        middle = visual_frame_count // 2
         shots.append(Shot(shot_id=f"shot-{len(shots):04d}", start=round(start, 3), end=round(end, 3),
-                          keyframe=str(keyframe_path),
-                          embedding=embedding, backend=encoder.name))
+                          keyframe=keyframes[middle], embedding=embeddings[middle], backend=encoder.name,
+                          frame_timestamps=timestamps, frame_keyframes=keyframes, frame_embeddings=embeddings))
         start += stride
     transcript_segments = []
     if asr.name != "none":
@@ -227,7 +263,8 @@ def build_index(
                 print(f"[quickcut] ASR unavailable, using visual-only index: {exc}")
                 asr = make_asr("none")
                 index_id = _index_id(
-                    video_path, metadata["size"], video_path.stat().st_mtime, window, stride, encoder.name, asr.name
+                    video_path, metadata["size"], video_path.stat().st_mtime, window, stride, encoder.name, asr.name,
+                    visual_frame_count, visual_frame_aggregation, encoder_profile,
                 )
             else:
                 raise RuntimeError(f"Unable to transcribe source video with {asr.name}: {exc}") from exc
@@ -251,6 +288,8 @@ def build_index(
         source_mtime=video_path.stat().st_mtime, duration=duration, window=window, stride=stride,
         created_at=datetime.now(timezone.utc).isoformat(), encoder=encoder.name, shots=shots,
         transcript_backend=asr.name, transcript_file=transcript_file,
+        visual_frame_count=visual_frame_count, visual_frame_aggregation=visual_frame_aggregation,
+        encoder_profile=encoder_profile,
     )
     save_manifest(manifest, cache_dir)
     return manifest
@@ -302,7 +341,14 @@ def parse_prompt(prompt: str, duration: float | None = None) -> tuple[list[str],
 def localize(manifest: IndexManifest, prompt: str, *, encoder_mode: str | None = None, top_k: int = 3,
              threshold: float = 0.22, avoid_credits: bool = False) -> Timeline:
     beats, budget = parse_prompt(prompt)
+    _validate_sampling(manifest.visual_frame_count, manifest.visual_frame_aggregation)
     encoder = make_encoder(encoder_mode or manifest.encoder)
+    if manifest.encoder_profile and manifest.encoder_profile != _encoder_profile(encoder):
+        raise ValueError("Index encoder profile differs from query encoder; rebuild the index")
+    audit = {"frame_count": manifest.visual_frame_count, "aggregation": manifest.visual_frame_aggregation,
+             "strategy": manifest.visual_sampling_strategy, "encoder_profile": manifest.encoder_profile,
+             "shots": {shot.shot_id: {"timestamps": shot.frame_timestamps, "keyframes": shot.frame_keyframes}
+                       for shot in manifest.shots}, "scores": []}
     beat_budget = budget / max(1, min(len(beats), top_k))
     ranked: list[tuple[float, Shot, str]] = []
     for beat in beats:
@@ -310,11 +356,15 @@ def localize(manifest: IndexManifest, prompt: str, *, encoder_mode: str | None =
         for shot in manifest.shots:
             if avoid_credits and _probable_credit_shot(manifest, shot, prompt):
                 continue
-            if shot.embedding:
-                score = encoder.score_text_image(beat, shot.embedding)
-            else:
-                score = 0.0
-            score += 0.35 * _transcript_score(beat, shot.transcript)
+            vectors = shot.frame_embeddings or ([shot.embedding] if shot.embedding else [])
+            if manifest.visual_frame_count > 1 and len(vectors) != manifest.visual_frame_count:
+                raise ValueError(f"Incomplete multi-frame embeddings for {shot.shot_id}")
+            frame_scores = [encoder.score_text_image(beat, vector) for vector in vectors]
+            visual_score = max(frame_scores) if frame_scores else 0.0
+            transcript_score = 0.35 * _transcript_score(beat, shot.transcript)
+            score = visual_score + transcript_score
+            audit["scores"].append({"shot_id": shot.shot_id, "beat": beat, "frame_scores": frame_scores,
+                                    "visual_score": visual_score, "transcript_score": transcript_score})
             candidates.append((score, shot))
         candidates.sort(key=lambda value: value[0], reverse=True)
         for score, shot in candidates[:top_k]:
@@ -336,7 +386,7 @@ def localize(manifest: IndexManifest, prompt: str, *, encoder_mode: str | None =
     selected.sort(key=lambda value: value[1].start)
     if not selected or max(value[0] for value in selected) < threshold:
         return Timeline(version="1.0", source_video=manifest.source_video, query=prompt, duration_budget=budget,
-                        index_id=manifest.index_id, coverage="abstain", message="No source segment cleared the confidence threshold; ask for a more concrete visual query or add licensed B-roll.")
+                        index_id=manifest.index_id, coverage="abstain", visual_sampling=audit, message="No source segment cleared the confidence threshold; ask for a more concrete visual query or add licensed B-roll.")
     items: list[TimelineItem] = []
     remaining = budget
     for idx, (score, shot, beat) in enumerate(selected):
@@ -351,7 +401,7 @@ def localize(manifest: IndexManifest, prompt: str, *, encoder_mode: str | None =
                                   license_note="Source video provided by user"))
         remaining -= end - start
     timeline = Timeline(version="1.0", source_video=manifest.source_video, query=prompt, duration_budget=budget,
-                        index_id=manifest.index_id, coverage="source", items=items,
+                        index_id=manifest.index_id, coverage="source", items=items, visual_sampling=audit,
                         message=f"Retrieved {len(items)} source segment(s) with cached index {manifest.index_id}.")
     validate_timeline(timeline)
     return timeline

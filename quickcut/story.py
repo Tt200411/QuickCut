@@ -681,6 +681,7 @@ def build_basic_vlog(
             return timeline
         timeline = Timeline(version="1.0", source_video=manifest.source_video, query=prompt, duration_budget=duration,
                             index_id=manifest.index_id, coverage="source", items=items,
+                            visual_sampling={**timeline.visual_sampling, "selection_fallback": "evenly_spaced_montage"},
                             message="No prompt candidate cleared the threshold; composed an evenly spaced source montage.")
     # Give Qwen only a relevant, legal source pool. The VLM still decides
     # which of these windows appear and in what order.

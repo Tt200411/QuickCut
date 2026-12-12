@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .retrieval import RetrievalConfig, Retriever
+from .temporal_metrics import summarize_temporal, temporal_metrics, validate_intervals
 
 
 DATASET_VERSION = "1.0"
@@ -61,11 +62,16 @@ def validate_dataset(dataset: dict[str, Any], manifest: dict[str, Any]) -> list[
             raise ValueError(f"{query_id}: category must be scene or action")
         if split != "test":
             raise ValueError(f"{query_id}: this runner accepts test queries only; split by original video")
-        if not isinstance(source_video_ids, list) or not source_video_ids or any(
+        unsupported = (dataset.get("ground_truth_policy") == "QC-MF-001-independent-human-v1"
+                       and query.get("label_status") == "unsupported" and positives == [])
+        if not isinstance(source_video_ids, list) or (not source_video_ids and not unsupported) or any(
                 not isinstance(item, str) or not item.strip() for item in source_video_ids):
             raise ValueError(f"{query_id}: source_video_ids must list the relevant original videos")
-        if not isinstance(positives, list) or not positives or any(not isinstance(item, str) for item in positives):
+        if not isinstance(positives, list) or (not positives and not unsupported) or any(
+                not isinstance(item, str) for item in positives):
             raise ValueError(f"{query_id}: relevant_segment_ids must contain at least one segment ID")
+        if len(positives) != len(set(positives)):
+            raise ValueError(f"{query_id}: duplicate relevant segment IDs")
         unknown = sorted(set(positives) - segments.keys())
         if unknown:
             raise ValueError(f"{query_id}: unknown relevant segment IDs: {unknown}")
@@ -79,13 +85,17 @@ def validate_dataset(dataset: dict[str, Any], manifest: dict[str, Any]) -> list[
             raise ValueError(f"{query_id}: source_video_ids must match the original videos with labeled positives")
         query["source_video_ids"] = sorted(canonical_video_ids)
         relevant_origins = {asset["origin"] for asset in positive_asset_docs}
-        origins = query.get("allowed_origins", sorted(relevant_origins))
+        origins = query.get("allowed_origins", ["external", "user"])
         if not isinstance(origins, list) or not origins or any(origin not in {"user", "external"} for origin in origins):
             raise ValueError(f"{query_id}: allowed_origins must contain user and/or external")
         if not relevant_origins.issubset(set(origins)):
             raise ValueError(f"{query_id}: allowed_origins excludes the labeled relevant video")
         query["allowed_origins"] = origins
         query["top_k"] = 5
+        if "temporal_ground_truth" in query:
+            validate_intervals(query["temporal_ground_truth"], assets)
+            if category != "action" and query["temporal_ground_truth"]:
+                raise ValueError(f"{query_id}: temporal truth is only valid for action queries")
         clean.append(query)
     return clean
 
@@ -131,86 +141,167 @@ def _summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "hit_at_5": hit5 / count if count else 0.0,
         "mean_latency_ms": statistics.fmean(row["latency_ms"] for row in rows) if rows else 0.0,
         "median_latency_ms": statistics.median(row["latency_ms"] for row in rows) if rows else 0.0,
+        "temporal": summarize_temporal(rows),
     }
 
 
 def _evaluate_arm(manifest: dict[str, Any], queries: list[dict[str, Any]], project_root: Path,
-                  encoder: str, frame_count: int, aggregation: str, repeats: int) -> dict[str, Any]:
+                  encoder: str, frame_count: int, aggregation: str, repeats: int,
+                  *, formal_bundle: dict | None = None, actual_encoder=None) -> dict[str, Any]:
     retriever = Retriever(RetrievalConfig(encoder_mode=encoder, visual_frame_count=frame_count,
-                                           visual_frame_aggregation=aggregation,
-                                           transcript_weight=0.0, description_weight=0.0,
-                                           predict_broll_tags=False))
-    retriever._encoder_lazy()
-    warmup_started = time.perf_counter()
-    warmups = [retriever.retrieve(
-        manifest, _make_request(manifest, query, ordinal), project_root=project_root,
-        document_id=f"eval-warmup-{frame_count}-{ordinal}",
-    ) for ordinal, query in enumerate(queries, start=1)]
-    feature_warmup_ms = (time.perf_counter() - warmup_started) * 1000
-    timings: dict[str, list[float]] = {query["query_id"]: [] for query in queries}
-    predictions: dict[str, dict[str, Any]] = {}
-    errors: list[dict[str, Any]] = [error for warmup in warmups for error in warmup.get("errors", [])]
-    if any(warmup.get("status") == "error" for warmup in warmups):
-        return {"frame_count": frame_count, "aggregation": aggregation,
-                "encoder": warmups[0].get("retrieval_profile", {}).get("encoder", {}),
-                "warmup_status": "error", "feature_warmup_ms": feature_warmup_ms,
-                "summary": None, "by_category": {"scene": None, "action": None},
-                "queries": {}, "errors": errors}
-    for repeat in range(repeats):
-        for ordinal, query in enumerate(queries, start=1):
-            request = _make_request(manifest, query, ordinal)
-            started = time.perf_counter()
-            result = retriever.retrieve(manifest, request, project_root=project_root,
-                                        document_id=f"eval-{frame_count}-{repeat}-{query['query_id']}")
-            elapsed = (time.perf_counter() - started) * 1000
-            timings[query["query_id"]].append(elapsed)
-            row = result["results"][0]
-            if row.get("status") == "error":
-                errors.extend(row.get("errors", []))
-                continue
-            candidates = row.get("candidates", [])
+                                         visual_frame_aggregation=aggregation,
+                                         transcript_weight=0.0, description_weight=0.0,
+                                         predict_broll_tags=False))
+    arm = "single_frame_baseline" if frame_count == 1 else "multi_frame"
+    assets = {asset["asset_id"]: asset for asset in manifest["assets"]}
+    segments = {segment["segment_id"]: segment for segment in manifest["segments"]}
+    expected_ids = set(formal_bundle["dataset"]["candidate_segment_ids"]) if formal_bundle else None
+    if actual_encoder is not None:
+        retriever._encoder = actual_encoder
+    trials, warmups, errors = [], [], []
+    profile = {}
+    initialization_error = None
+    try:
+        instance = retriever._encoder_lazy()
+        profile = instance.profile()
+        if formal_bundle:
+            from .experiment_ground_truth import encoder_identity
+            if encoder_identity(instance, formal_bundle["protocol"]) != formal_bundle["encoder_identity"]:
+                raise ValueError("actual encoder identity differs from freeze")
+    except Exception as exc:
+        initialization_error = {"code": "ENCODER_INITIALIZATION_FAILED", "message": str(exc)}
+        errors.append(initialization_error)
+
+    def run(query, ordinal, repeat, phase, blocked=None):
+        record = {"trial_id": f"{arm}:{phase}:{repeat}:{query['query_id']}",
+                  "query_id": query["query_id"], "repeat": repeat, "arm": arm, "phase": phase,
+                  "label_status": query.get("label_status", "supported"),
+                  "temporal_ground_truth": query.get("temporal_ground_truth"),
+                  "hit_at_1": None, "hit_at_5": None, "temporal": None,
+                  "status": "blocked" if blocked else "error", "errors": [], "latency_ms": None,
+                  "raw_candidates": [], "category": query["category"],
+                  "candidate_status": None, "evaluated_candidate_ids": []}
+        if blocked:
+            record["errors"] = [copy.deepcopy(blocked)]
+            return record
+        started = time.perf_counter()
+        try:
+            retriever._visual_evidence.clear()
+            result = retriever.retrieve(manifest, _make_request(manifest, query, ordinal), project_root=project_root,
+                                        document_id=f"eval-{phase}-{frame_count}-{repeat}-{query['query_id']}")
+            record["latency_ms"] = (time.perf_counter() - started) * 1000
+            rows = result.get("results")
+            if not isinstance(rows, list) or len(rows) != 1 or rows[0].get("query_id") != query["query_id"]:
+                raise ValueError("retrieval result query mismatch")
+            row = rows[0]
+            candidates = copy.deepcopy(row.get("candidates", []))
+            record.update(candidate_status=row.get("status"), raw_candidates=candidates,
+                          errors=copy.deepcopy(result.get("errors", []) + row.get("errors", [])))
+            # Retriever 为所有实际评分片段保存证据；Top5 不等于候选池。
+            scored_ids = {sid for sid, frames in retriever._visual_evidence.items() if frames}
+            record["evaluated_candidate_ids"] = sorted(scored_ids)
+            if row.get("status") not in {"ok", "empty"} or result.get("status") not in {"ok", "empty"} or record["errors"]:
+                if not record["errors"]:
+                    record["errors"] = [{"code": "RETRIEVAL_FAILED", "message": row.get("reason", "error without diagnostics")}]
+                return record
+            if expected_ids is not None:
+                if scored_ids != expected_ids or any(len(retriever._visual_evidence[sid]) != frame_count for sid in scored_ids):
+                    raise ValueError("actual evaluated candidate pool/frame count differs from frozen 114 candidates")
+                if result.get("retrieval_profile", {}).get("encoder") != profile:
+                    raise ValueError("retrieval encoder profile drift")
+            for candidate in candidates:
+                segment = segments[candidate["segment_id"]]
+                if candidate["asset_id"] != segment["asset_id"]:
+                    raise ValueError("candidate asset does not match selected segment")
+                if candidate.get("source_range_us") != segment.get("source_range_us"):
+                    raise ValueError("candidate span does not match actual selected segment")
+                if expected_ids is not None and candidate["segment_id"] not in expected_ids:
+                    raise ValueError("returned candidate outside frozen pool")
+                asset = assets[candidate["asset_id"]]
+                candidate["source_identity"] = {
+                    key: asset.get(key) for key in ("asset_id", "content_hash", "uri", "revision", "origin")}
             predicted = [candidate["segment_id"] for candidate in candidates]
             relevant = set(query["relevant_segment_ids"])
-            predictions[query["query_id"]] = {
-                "category": query["category"],
-                "source_video_ids": query["source_video_ids"],
-                "relevant_segment_ids": query["relevant_segment_ids"],
-                "top_segment_ids": predicted,
-                "top1_segment_id": predicted[0] if predicted else None,
-                "hit_at_1": bool(predicted and predicted[0] in relevant),
-                "hit_at_5": bool(relevant.intersection(predicted[:5])),
-                "latency_ms": elapsed,
-                "candidate_status": row.get("status"),
-            }
-    rows = []
+            record.update(status="ok", top_segment_ids=predicted,
+                          top1_segment_id=predicted[0] if predicted else None,
+                          hit_at_1=bool(predicted and predicted[0] in relevant),
+                          hit_at_5=bool(relevant.intersection(predicted[:5])),
+                          temporal=temporal_metrics(candidates, query.get("temporal_ground_truth")
+                                                    if query["category"] == "action" else None))
+        except Exception as exc:
+            if record["latency_ms"] is None:
+                record["latency_ms"] = (time.perf_counter() - started) * 1000
+            record["errors"].append({"code": "TRIAL_FAILED", "message": str(exc)})
+        return record
+
+    warmup_started = time.perf_counter()
+    for ordinal, query in enumerate(queries, start=1):
+        warmups.append(run(query, ordinal, None, "warmup", initialization_error))
+    feature_warmup_ms = (time.perf_counter() - warmup_started) * 1000
+    warmup_failed = any(row["status"] != "ok" for row in warmups)
+    blocked = {"code": "WARMUP_FAILED", "message": "timed trial not run because warmup failed"} if warmup_failed else None
+    for repeat in range(repeats):
+        for ordinal, query in enumerate(queries, start=1):
+            trials.append(run(query, ordinal, repeat, "timed", blocked))
+    for record in [*warmups, *trials]:
+        errors.extend(record["errors"])
+    predictions = {}
     for query in queries:
-        row = predictions.get(query["query_id"])
-        if row is None:
-            continue
-        values = timings[query["query_id"]]
-        row["latency_ms"] = statistics.fmean(values) if values else 0.0
-        row["latency_samples_ms"] = [round(value, 3) for value in values]
-        rows.append(row)
-    by_category = {
-        category: _summarize([row for row in rows if row["category"] == category])
-        for category in ("scene", "action")
-    }
-    return {
-        "frame_count": frame_count,
-        "aggregation": aggregation,
-        "encoder": warmups[0].get("retrieval_profile", {}).get("encoder", {}),
-        "warmup_status": "ok",
-        "summary": _summarize(rows) if not errors else None,
-        "by_category": by_category if not errors else {"scene": None, "action": None},
-        "feature_warmup_ms": feature_warmup_ms,
-        "queries": predictions,
-        "errors": errors,
-    }
+        selected = [row for row in trials if row["query_id"] == query["query_id"]]
+        successful = all(row["status"] == "ok" for row in selected)
+        values = [row["latency_ms"] for row in selected if row["latency_ms"] is not None]
+        predictions[query["query_id"]] = {
+            "category": query["category"], "status": "ok" if successful else "error",
+            "source_video_ids": query["source_video_ids"], "relevant_segment_ids": query["relevant_segment_ids"],
+            "temporal_ground_truth": query.get("temporal_ground_truth"), "trials": selected,
+            "scheduled_repeats": repeats, "successful_repeats": sum(row["status"] == "ok" for row in selected),
+            "latency_ms": statistics.fmean(values) if values else None,
+            "latency_samples_ms": values,
+            "hit_at_1": statistics.fmean(row["hit_at_1"] for row in selected) if successful else None,
+            "hit_at_5": statistics.fmean(row["hit_at_5"] for row in selected) if successful else None,
+        }
+    def trial_counts(selected):
+        return {"scheduled": len(selected),
+                "evaluated": sum(row["status"] == "ok" for row in selected),
+                "failed": sum(row["status"] == "error" for row in selected),
+                "blocked": sum(row["status"] == "blocked" for row in selected),
+                "unsupported": sum(row["label_status"] == "unsupported" for row in selected),
+                "missing_ground_truth": sum(row["category"] == "action" and not row["temporal_ground_truth"]
+                                            for row in selected)}
+
+    valid = not errors and all(row["status"] == "ok" for row in trials)
+    return {"frame_count": frame_count, "aggregation": aggregation, "encoder": profile,
+            "trial_counts": trial_counts(trials),
+            "trial_counts_by_category": {category: trial_counts([row for row in trials if row["category"] == category])
+                                         for category in ("scene", "action")},
+            "warmup_status": "error" if warmup_failed else "ok", "warmups": warmups,
+            "feature_warmup_ms": feature_warmup_ms, "scheduled_trials": len(queries) * repeats,
+            "successful_trials": sum(row["status"] == "ok" for row in trials), "trials": trials,
+            "summary_unit": "query_repeat_trial", "summary": _summarize(trials) if valid else None,
+            "by_category": {category: _summarize([row for row in trials if row["category"] == category])
+                            if valid else None for category in ("scene", "action")},
+            "queries": predictions, "errors": errors}
 
 
 def evaluate(manifest: dict[str, Any], dataset: dict[str, Any], *, project_root: str | Path,
              encoder: str = "openclip", multi_frame_count: int = 5,
-             aggregation: str = "max", repeats: int = 1) -> dict[str, Any]:
+             aggregation: str = "max", repeats: int = 1, formal: bool = False) -> dict[str, Any]:
+    bundle = dataset if formal else None
+    actual_encoder = None
+    if formal:
+        from .experiment_ground_truth import validate_frozen, load_formal_encoder
+        if encoder != "openclip":
+            raise ValueError("formal evaluation only allows openclip; fallback/auto prohibited")
+        if multi_frame_count != 5 or aggregation != "max":
+            raise ValueError("QC-MF-001 formal evaluation requires five frames and max aggregation")
+        dataset = validate_frozen(bundle, manifest, project_root)
+        if repeats != bundle["protocol"]["repeats"]:
+            raise ValueError("repeats differ from frozen protocol")
+        actual_encoder, identity = load_formal_encoder(bundle["protocol"])
+        if identity != bundle["encoder_identity"]:
+            raise ValueError("actual encoder/tokenizer identity differs from freeze")
+    elif dataset.get("ground_truth_policy") == "QC-MF-001-independent-human-v1":
+        raise ValueError("strict dataset requires formal=True and its complete frozen evidence bundle")
     if manifest.get("fixtures_only") is not False:
         raise ValueError("Retrieval evaluation requires a production AssetManifest, not fixtures")
     if not 3 <= multi_frame_count <= 9:
@@ -230,17 +321,30 @@ def evaluate(manifest: dict[str, Any], dataset: dict[str, Any], *, project_root:
     if excluded_positives:
         raise ValueError("Evaluation labels include short terminal segments excluded from the multi-frame arm: "
                          + ", ".join(excluded_positives[:5]))
+    if formal and (eligible_ids != set(dataset["candidate_segment_ids"])
+                   or len(eligible_ids) != 114
+                   or any(query["allowed_origins"] != ["external", "user"] for query in queries)):
+        raise ValueError("actual candidate pool differs from frozen 114 candidates")
     eval_manifest = copy.deepcopy(manifest)
     for segment in eval_manifest.get("segments", []):
         if segment.get("segment_id") not in eligible_ids:
             segment.setdefault("quality", {})["usable"] = False
     multi_available = len(eligible_ids)
     root = Path(project_root).expanduser().resolve()
-    baseline = _evaluate_arm(eval_manifest, queries, root, encoder, 1, aggregation, repeats)
-    multi = _evaluate_arm(eval_manifest, queries, root, encoder, multi_frame_count, aggregation, repeats)
+    arm_options = {"formal_bundle": bundle, "actual_encoder": actual_encoder} if formal else {}
+    baseline = _evaluate_arm(eval_manifest, queries, root, encoder, 1, aggregation, repeats, **arm_options)
+    multi = _evaluate_arm(eval_manifest, queries, root, encoder, multi_frame_count, aggregation, repeats, **arm_options)
+    if formal:
+        validate_frozen(bundle, manifest, root)
+    if baseline["errors"] or multi["errors"]:
+        for arm_result in (baseline, multi):
+            arm_result["summary"] = None
+            arm_result["by_category"] = {"scene": None, "action": None}
     baseline_by_id = baseline["queries"]
     multi_by_id = multi["queries"]
-    paired = [query for query in queries if query["query_id"] in baseline_by_id and query["query_id"] in multi_by_id]
+    paired = [query for query in queries
+              if baseline_by_id.get(query["query_id"], {}).get("status") == "ok"
+              and multi_by_id.get(query["query_id"], {}).get("status") == "ok"]
     return {
         "schema_version": "1.0",
         "kind": "QuickCutRetrievalEvaluationResult",
@@ -261,6 +365,10 @@ def evaluate(manifest: dict[str, Any], dataset: dict[str, Any], *, project_root:
                      "excluded_short_segment_count": len(short_segments),
                      "excluded_short_segment_ids": short_segments},
         "evaluation": {"queries": len(queries), "paired_queries": len(paired), "repeats": repeats,
+                       "annotation_validation": "strict_frozen" if formal else "legacy_not_strict",
+                       "temporal_policy": "same asset; best interval IoU; Top5 max; missing/empty GT excluded as null",
+                       "unsupported_query_policy": "included in retrieval denominator; no positive hit; temporal null",
+                       "latency_scope": "hot_cache_query_only; model load and feature warmup excluded",
                        "warmup_excluded": True, "relevant_segment_policy": "any labeled relevant segment is a hit",
                        "split_unit": "original_video_id",
                        "frame_features_cached_during_timed_queries": True},
@@ -284,16 +392,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--multi-frame-count", type=int, default=5)
     parser.add_argument("--aggregation", choices=["max", "mean"], default="max")
     parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--legacy-nonformal", action="store_true",
+                        help="显式使用旧验证入口；输出标记 legacy_not_strict，不能作为 QC-MF-001 正式结果")
     args = parser.parse_args(argv)
     output = Path(args.output)
     if output.is_symlink() or output.resolve() in {Path(args.manifest).resolve(), Path(args.queries).resolve()}:
         parser.error("--output must not overwrite an input or symbolic link")
     try:
-        manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
-        dataset = json.loads(Path(args.queries).read_text(encoding="utf-8"))
+        from .experiment_ground_truth import _read_json
+        manifest = _read_json(args.manifest)
+        dataset = _read_json(args.queries)
         report = evaluate(manifest, dataset, project_root=args.project_root, encoder=args.encoder,
                           multi_frame_count=args.multi_frame_count, aggregation=args.aggregation,
-                          repeats=args.repeats)
+                          repeats=args.repeats, formal=not args.legacy_nonformal)
         output.parent.mkdir(parents=True, exist_ok=True)
         staged = None
         try:

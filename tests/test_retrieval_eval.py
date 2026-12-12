@@ -168,3 +168,44 @@ def test_contact_sheets_map_source_names_and_exclude_short_windows(tmp_path):
         rows = list(csv.DictReader(stream))
     assert rows[0]["segment_id"] == "eligible"
     assert rows[0]["source_key"] == "walk-demo"
+
+
+@pytest.mark.parametrize("failure", ["exception", "empty_diagnostics", "top_level", "warmup", "initialization"])
+def test_failed_trials_keep_denominators_and_null_metrics(tmp_path, monkeypatch, failure):
+    from quickcut.retrieval_eval import _evaluate_arm
+    manifest, _ = _production_visual_docs()
+    query = validate_dataset(_dataset(manifest), manifest)[0]
+
+    class FailingRetriever:
+        def __init__(self, config):
+            self.calls = 0
+            self._visual_evidence = {}
+
+        def _encoder_lazy(self):
+            if failure == "initialization":
+                raise RuntimeError("测试模型加载失败")
+            return OrderedFrameEncoder()
+
+        def retrieve(self, *args, **kwargs):
+            self.calls += 1
+            fail = self.calls > 1 or failure == "warmup"
+            if fail and failure == "exception":
+                raise RuntimeError("测试检索失败")
+            return {"status": "error" if fail and failure == "top_level" else "ok",
+                    "results": [{"query_id": query["query_id"], "candidates": [],
+                                 "status": "error" if fail and failure != "top_level" else "empty"}]}
+
+    monkeypatch.setattr("quickcut.retrieval_eval.Retriever", FailingRetriever)
+    result = _evaluate_arm(manifest, [query], tmp_path, "test", 5, "max", 2)
+    assert result["summary"] is None
+    assert result["by_category"] == {"scene": None, "action": None}
+    assert len(result["warmups"]) == 1 and len(result["trials"]) == 2
+    assert len({trial["trial_id"] for trial in result["trials"]}) == 2
+    assert query["query_id"] in result["queries"]
+    counts = result["trial_counts"]
+    assert counts["scheduled"] == 2 and counts["evaluated"] == 0
+    assert counts["failed"] + counts["blocked"] == 2
+    for trial in result["trials"]:
+        assert trial["errors"] and trial["raw_candidates"] == []
+        assert trial["hit_at_1"] is None and trial["temporal"] is None
+        assert trial["latency_ms"] is None if trial["status"] == "blocked" else trial["latency_ms"] >= 0

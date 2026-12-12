@@ -1,0 +1,94 @@
+% QC-MF-001 six-page CVPR-style course paper draft.
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\setlength{\columnsep}{0.25in}
+
+\title{QuickCut: Prompt-Guided Retrieval and Editing of Long Videos under Assisted Annotation Evidence}
+\author{Tang Bo Yan, Chang Le, Feng Dan, Zhuang Qi, Feng Lin Xuan, Zhang Zicheng (21320881)\\
+MAIE5421 / ARIN5201 Course Project}
+\date{}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+Editing a long video from a natural-language request requires both finding relevant moments and converting them into an editable cut. QuickCut connects local video indexing, image-text retrieval, deterministic story planning, and timeline export. We compare single-frame midpoint scoring with five-frame cosine-max scoring over 114 three-second windows and 40 Chinese queries using a fixed NLLB-CLIP-base encoder. Under assisted annotation set B, overall Top-1 is 70.0\% versus 75.0\% and Hit@5 is 80.0\% versus 82.5\%; action Top-1 rises from 50.0\% to 60.0\%. An AI-adjudicated provisional union gives 72.5\%/77.5\% Top-1 but is only a sensitivity analysis. Three instructions produced six 10-second clips with 6/6 success. No independent human annotations, five-minute single source, or real user sessions were available; these claims remain unresolved.
+\end{abstract}
+
+\section{Introduction}
+Video editing often begins with an intent rather than a timecode. QuickCut turns a short instruction into source-linked candidate windows and an editable timeline. The aim is a traceable first cut, not fully automatic cinematography. The course configuration asks for an approximately five-minute source and a 5--15 second output. Our longest available authorized source is 113.381 s, so the six-clip generation study is explicitly short-source preliminary. A 300 s looped synthetic fixture was used only for pipeline rehearsal.
+
+We study two questions. Does five-frame cosine-max sampling improve retrieval over a single midpoint frame? Max pooling cannot decrease a score, but relevance and editing quality are empirical questions. Can retrieved windows be rendered into paired rough cuts and exported as editable projects with reproducible evidence? Our contributions are a traceable editing pipeline, a controlled retrieval comparison, a layered evidence protocol separating assisted labels from provisional adjudication, and a reusable user-study protocol with synthetic integration records.
+
+\section{Related Work}
+CLIP-style image-text models support ranking images or frames by text similarity. MobileCLIP targets efficient deployment; NLLB-CLIP supplies a multilingual text tower. QuickCut holds one encoder fixed across arms. Temporal grounding work such as QVHighlights studies moment localization with language; our candidate pool is instead a fixed set of short windows from authorized footage. Automatic editing systems such as Video2GIF and MovieCuts rank or structure segments for compact outputs. QuickCut emphasizes editable rough cuts: selected windows are compiled into an EditTimeline with source trims and exported as a preview plus a Jianying draft.
+
+\section{System Overview}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/system_overview.png}
+\caption{QuickCut pipeline: media indexing, candidate scoring, deterministic planning, editable timeline, and human participation.}
+\label{fig:system}
+\end{figure}
+Media ingestion records source hashes and stream metadata. Indexing creates three-second windows, retaining existing short tail windows. Retrieval scores each window with one midpoint or five bin midpoints. Planning splits the instruction into beats, assigns a duration budget, deduplicates candidates, and builds a timeline. Export resolves the referenced media into an MP4 preview and a project package.
+
+\section{Method}
+For a window $W=[a,b)$, five bin midpoints are $t_i=a+(b-a)(2i+1)/(2K)$, $i=0,\ldots,K-1$. The single-frame arm uses $K=1$; the five-frame arm uses $K=5$. With normalized text $q$ and frame vectors $v_i$, the window score is $\max_i v_i^\top q$; frame embeddings are not averaged. Image features are cached by input, model, device, and sampling identity. Queries are batched for initial ranking and re-encoded for hot-query timing.
+
+Each query is scored against all 114 candidates without label filtering, metadata weighting, transcript terms, or thresholds. Query text is the Chinese text from the reviewed attachment; eight older repository variants are excluded. NLLB-CLIP-base checkpoint f16398ba is loaded in all runs on CPU with four threads and deterministic kernels. For action queries, tIoU compares a ranked window with same-asset source intervals; empty truth is missing, not zero.
+
+Two assisted annotation sets are available. Set A contains 803 query-window positives and 41 approximate intervals; set B contains 976 positives and 42 intervals. Both are model-assisted source-frame labels. B's global user confirmation is recorded, but no independent human audit exists. We report separate preliminary results under each set and an explicitly AI-adjudicated provisional union as sensitivity analysis. We do not call either independent human ground truth.
+
+\section{Experimental Setup and Retrieval Results}
+The retrieval experiment uses 40 Chinese queries (20 scene, 20 action) and 114 windows from seven sources. The encoder is NLLB-CLIP-base via OpenCLIP with ViT-B/32 and NLLB-200-distilled-600M. Model loading takes 15.365 s; midpoint decode/encode takes 8.004/0.925 s; the extra four frames per window take 35.493/3.717 s. Hot-query latency uses 120 observations per arm with cached image features and fresh text encoding.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Set / group & S Top1 & 5F Top1 & S Hit5 & 5F Hit5\\
+\midrule
+B overall (40) & 70.0\% & 75.0\% & 80.0\% & 82.5\%\\
+B scene (20) & 90.0\% & 90.0\% & 95.0\% & 95.0\%\\
+B action (20) & 50.0\% & 60.0\% & 65.0\% & 70.0\%\\
+A overall (40) & 67.5\% & 67.5\% & 77.5\% & 80.0\%\\
+A action (20) & 55.0\% & 55.0\% & 70.0\% & 75.0\%\\
+\bottomrule
+\end{tabular}
+\caption{Preliminary retrieval results under assisted annotation sets A and B.}
+\end{table}
+
+Raw A/B binary agreement is 94.06\% over 4,560 decisions (Cohen $\kappa=0.811$), while exact query-set agreement is 9/40 and mean Jaccard is 0.732. Under the AI-adjudicated provisional union, overall Top-1 is 72.5\%/77.5\% and Hit@5 is 82.5\%/85.0\%; this is a sensitivity analysis because the union raises recall for both arms.
+
+\section{Temporal, Efficiency, and Generation Results}
+With original set B intervals, only six action queries are fully valid; mean Top-1 tIoU is 0.0833/0.1111. Under stream-end-corrected provisional intervals, all 20 action queries are evaluable: Top-1 mean tIoU is 0.0938/0.1190 and top-5 best tIoU is 0.1489/0.2045. Median hot-query latency is 33.336/33.173 ms; image preparation costs are reported separately.
+
+Three fixed instructions were rendered under both arms on the 113.381 s source. All six 10 s, 720p/30fps silent clips succeeded in 117.468 s total wall time and passed full decode and hash checks. Auxiliary NLLB cosine over eight output frames ranges 0.188--0.294; it shares the retrieval encoder and is not independent quality evidence.
+
+Three B case drafts (AC07 improvement, AC02 regression, AC09 boundary ambiguity) remain pending visual confirmation. AI audit adds AC05 and AC11 as provisional observations. None is user feedback.
+
+\section{User Study Protocol and Integration Status}
+The planned study recruits 3--5 verified editors. Participants compare three fixed tasks under anonymous X/Y with alternating order. We record time to ready cut, active adjustment time, retained/replaced/retrimmed shots, and separate 1--5 relevance and coherence ratings. No real participant was recruited. A synthetic four-participant, 24-row fixture only validates statistics code. Six editor packages passed structural checks; GUI open/edit/save/reopen was not verified because desktop controls timed out.
+
+\section{Discussion and Conclusion}
+Five-frame max can reward brief activations, ignores order, and does not resolve candidate-event granularity mismatch. Assisted sets show high binary but low exact-set agreement, so annotation policy shapes metrics. The five-minute single-source condition is unmet. QuickCut currently supports engineering feasibility, real paired inference, and bounded preliminary comparisons only; human ground truth, GUI validation, and real user sessions are required before stronger claims.
+
+\paragraph{Contributions.}
+Zhang Zicheng (21320881) completed C environment, adjudication/scoring closure, paired-video and editable-export pipeline, synthetic integration, report task 4, and packaging. Handoffs identify A as first-round annotation/source provider and B as second-round review, case drafts, Parts 2--3 update, and editor structural validation; other members' final statements require confirmation.
+
+\section*{References}
+\small
+\begin{enumerate}
+\item Radford et al. Learning Transferable Visual Models From Natural Language Supervision. ICML, 2021.
+\item Vasu et al. MobileCLIP: Fast and Robust Image-Text Retrieval. 2024.
+\item Lei et al. QVHighlights: Detecting Moments and Highlights in Videos via Natural Language Queries. NeurIPS, 2021.
+\item Gabeur et al. Multi-modal Transformer for Video Retrieval. ECCV, 2020.
+\item Video2GIF: Automatic Generation of GIFs from Video Inputs. ACM MM, 2018.
+\item QuickCut Project Team. QC-MF-001 A/B/C and B v3 handoffs. 2026.
+\item QuickCut Project Team. QuickCut repository, commit 28f27186. 2026.
+\end{enumerate}
+\end{document}

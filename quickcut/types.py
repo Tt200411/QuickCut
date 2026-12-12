@@ -16,6 +16,9 @@ class Shot:
     transcript: str = ""
     embedding: list[float] = field(default_factory=list)
     backend: str = "fallback"
+    frame_timestamps: list[float] = field(default_factory=list)
+    frame_keyframes: list[str] = field(default_factory=list)
+    frame_embeddings: list[list[float]] = field(default_factory=list)
 
     @property
     def duration(self) -> float:
@@ -64,6 +67,7 @@ class Timeline:
     story: dict[str, Any] = field(default_factory=dict)
     narration: str = ""
     captions: list[dict[str, Any]] = field(default_factory=list)
+    visual_sampling: dict[str, Any] = field(default_factory=dict)
 
     @property
     def duration(self) -> float:
@@ -90,6 +94,10 @@ class IndexManifest:
     shots: list[Shot] = field(default_factory=list)
     transcript_backend: str = "none"
     transcript_file: str | None = None
+    visual_frame_count: int = 1
+    visual_frame_aggregation: str = "max"
+    visual_sampling_strategy: str = "bin_midpoints_v1"
+    encoder_profile: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
