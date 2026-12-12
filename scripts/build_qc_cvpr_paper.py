@@ -154,7 +154,7 @@ def build_pdf(figure):
     story = []
     story += [
         P("QuickCut: Prompt-Guided Retrieval and Editing of Long Videos under Assisted Annotation Evidence", "title"),
-        P("Tang Bo Yan, Chang Le, Feng Dan, Zhuang Qi, Feng Lin Xuan, Zhang Zicheng (21320881)<br/>MAIE5421 / ARIN5201 Course Project", "author"),
+        P("Tang Bo Yan, Chang Le, Feng Dan, Zhuang Qi, Feng Lin Xuan, Zhang Zicheng<br/>MAIE5421 / ARIN5201 Course Project", "author"),
         P("Abstract", "abstracthead"),
         P("Editing a long video from a natural-language request requires both finding relevant moments and converting them into an editable cut. QuickCut connects a local video corpus, image-text retrieval, deterministic story planning, and timeline export. We compare single-frame midpoint scoring with five-frame cosine-max scoring over a fixed pool of 114 three-second windows and 40 Chinese queries. The encoder is NLLB-CLIP-base loaded through OpenCLIP; the same checkpoint, query text, candidate windows, and ranking code are used in both arms. Using the supplied assisted annotation sets as preliminary references, overall Top-1 is 70.0% versus 75.0% and Hit@5 is 80.0% versus 82.5% under set B; action Top-1 rises from 50.0% to 60.0%. An explicitly AI-adjudicated provisional union gives 72.5%/77.5% Top-1, but it is a sensitivity analysis rather than human ground truth. Three fixed instructions were rendered into six 10-second clips with a 6/6 success rate. No independent human annotations, five-minute single source, or real user sessions were available; all such claims remain explicitly unresolved.", "abstract"),
     ]
@@ -252,7 +252,7 @@ def build_pdf(figure):
         H("9.", "Conclusion"),
         P("QuickCut provides a traceable path from natural-language requests to source intervals, editable timelines, and paired rough cuts. The evidence supports engineering feasibility, real paired inference, and bounded preliminary comparisons. It does not support claims of improved human editing outcomes, formal ground-truth accuracy, or five-minute compliance. We release the protocol, rankings, timing records, provisional adjudication, paired videos, and synthetic integration materials so that the remaining human validation can be reproduced without rebuilding the pipeline."),
         H("Contributions and Milestones", ""),
-        P("Zhang Zicheng (21320881) completed the C environment, adjudication and scoring closure, paired-video and editable-export pipeline, synthetic integration, report task 4, and integration packaging. Handoffs identify A as first-round annotation/source provider and B as second-round review, case drafts, Parts 2–3 update, and editor structural validation; other members' final contribution statements require their own confirmation. Key milestones are the 12 December A/B handoffs and C v4 provisional closure; formal evidence tasks remain pending."),
+        P("Zhang Zicheng completed the C environment, adjudication and scoring closure, paired-video and editable-export pipeline, synthetic integration, report task 4, and integration packaging. Handoffs identify A as first-round annotation/source provider and B as second-round review, case drafts, Parts 2–3 update, and editor structural validation; other members' final contribution statements require their own confirmation. Key milestones are the 12 December A/B handoffs and C v4 provisional closure; formal evidence tasks remain pending."),
         H("References", ""),
         P("[1] Radford, A. et al. Learning Transferable Visual Models From Natural Language Supervision. ICML, 2021.", "ref"),
         P("[2] Vasu, P. K. A. et al. MobileCLIP: Fast and Robust Image-Text Retrieval. 2024.", "ref"),
@@ -278,7 +278,7 @@ def write_tex(figure_rel="figures/system_overview.png"):
 \setlength{\columnsep}{0.25in}
 
 \title{QuickCut: Prompt-Guided Retrieval and Editing of Long Videos under Assisted Annotation Evidence}
-\author{Tang Bo Yan, Chang Le, Feng Dan, Zhuang Qi, Feng Lin Xuan, Zhang Zicheng (21320881)\\
+\author{Tang Bo Yan, Chang Le, Feng Dan, Zhuang Qi, Feng Lin Xuan, Zhang Zicheng\\
 MAIE5421 / ARIN5201 Course Project}
 \date{}
 
@@ -347,7 +347,7 @@ The planned study recruits 3--5 verified editors. Participants compare three fix
 Five-frame max can reward brief activations, ignores order, and does not resolve candidate-event granularity mismatch. Assisted sets show high binary but low exact-set agreement, so annotation policy shapes metrics. The five-minute single-source condition is unmet. QuickCut currently supports engineering feasibility, real paired inference, and bounded preliminary comparisons only; human ground truth, GUI validation, and real user sessions are required before stronger claims.
 
 \paragraph{Contributions.}
-Zhang Zicheng (21320881) completed C environment, adjudication/scoring closure, paired-video and editable-export pipeline, synthetic integration, report task 4, and packaging. Handoffs identify A as first-round annotation/source provider and B as second-round review, case drafts, Parts 2--3 update, and editor structural validation; other members' final statements require confirmation.
+Zhang Zicheng completed C environment, adjudication/scoring closure, paired-video and editable-export pipeline, synthetic integration, report task 4, and packaging. Handoffs identify A as first-round annotation/source provider and B as second-round review, case drafts, Parts 2--3 update, and editor structural validation; other members' final statements require confirmation.
 
 \section*{References}
 \small

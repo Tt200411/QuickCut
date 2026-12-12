@@ -13,7 +13,7 @@
 \setlength{\intextsep}{6pt}
 
 \title{QuickCut: Prompt-Guided Retrieval and Editing of Long Videos under Reviewed Annotation Sets}
-\author{Tang Bo Yan, Chang Le, Feng Dan, Zhuang Qi, Feng Lin Xuan, Zhang Zicheng (21320881)\\
+\author{Tang Bo Yan, Chang Le, Feng Dan, Zhuang Qi, Feng Lin Xuan, Zhang Zicheng\\
 MAIE5421 / ARIN5201 Course Project}
 \date{}
 
@@ -201,7 +201,7 @@ A final threat is evaluation leakage across evidence layers. Rankings were compu
 QuickCut provides a traceable path from natural-language requests to source intervals, editable timelines, and paired rough cuts. The evidence supports engineering feasibility, real paired inference, and bounded preliminary comparisons. It does not support claims of improved human editing outcomes, formal ground-truth accuracy, or five-minute compliance. Additional annotation confirmation, protocol freezing, and row-level participant records are required before those claims can be made. We release the protocol, rankings, timing records, provisional adjudication, paired videos, and integration rehearsal materials so that remaining validation can be reproduced without rebuilding the pipeline.
 
 \paragraph{Contributions and milestones.}
-Zhang Zicheng (21320881) completed the C environment, adjudication and scoring closure, paired-video and editable-export pipeline, integration rehearsal, report task 4, and integration packaging. Handoffs identify A as first-round annotation/source provider and B as second-round review, case drafts, Parts 2--3 update, and editor structural validation; other members' final contribution statements require their own confirmation. Key milestones are the 12 December A/B handoffs and C v4 provisional closure; formal evidence tasks remain pending.
+Zhang Zicheng completed the C environment, adjudication and scoring closure, paired-video and editable-export pipeline, integration rehearsal, report task 4, and integration packaging. Handoffs identify A as first-round annotation/source provider and B as second-round review, case drafts, Parts 2--3 update, and editor structural validation; other members' final contribution statements require their own confirmation. Key milestones are the 12 December A/B handoffs and C v4 provisional closure; formal evidence tasks remain pending.
 
 \section{Reproducibility and Artifacts}
 The complete experimental record is organized under \texttt{outputs/experiments/QC-MF-001/}. The retrieval run stores the preregistered configuration, input hashes, model identity, 114-candidate manifest, 9,120 ranked rows, per-frame scores, timing records, and independent verification. The adjudication run stores the A/B agreement table, 31 set-conflict decisions, 77 action intervals after normalization, the frozen provisional truth, per-query metrics, and a comparison against the earlier reviewed-set preliminary results. Six-clip generation stores the three fixed instructions, two-arm timeline files, rendered MP4s, auxiliary frame scores, editor packages, and structural validation records.
