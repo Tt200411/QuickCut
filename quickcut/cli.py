@@ -87,6 +87,10 @@ def main() -> None:
     index = sub.add_parser("index", help="Index a source video once")
     index.add_argument("video")
     index.add_argument("--cache-dir", default="cache")
+    index.add_argument("--visual-frame-count", type=int, choices=[1, 5], default=1,
+                       help="每窗口采样帧数：等宽分箱中点，默认单帧中点")
+    index.add_argument("--visual-frame-aggregation", choices=["max"], default="max",
+                       help="逐帧图文分数取最大值")
     index.add_argument("--window", type=float, default=3.0)
     index.add_argument("--stride", type=float)
     index.add_argument("--encoder", choices=["fallback", "auto", "openclip", "mobileclip"], default=None)
@@ -115,6 +119,10 @@ def main() -> None:
     basic.add_argument("video")
     basic.add_argument("prompt")
     basic.add_argument("--cache-dir", default="cache")
+    basic.add_argument("--visual-frame-count", type=int, choices=[1, 5], default=1,
+                       help="每窗口采样帧数：等宽分箱中点，默认单帧中点")
+    basic.add_argument("--visual-frame-aggregation", choices=["max"], default="max",
+                       help="逐帧图文分数取最大值")
     basic.add_argument("--duration", type=float, default=DEFAULT_TIMELINE_SECONDS,
                        help=f"Story duration in seconds ({MIN_TIMELINE_SECONDS:g}-{MAX_TIMELINE_SECONDS:g})")
     basic.add_argument("--encoder", choices=["fallback", "auto", "openclip", "mobileclip"], default=None)
@@ -175,7 +183,9 @@ def main() -> None:
     args = parser.parse_args()
     if args.command == "index":
         manifest = build_index(args.video, args.cache_dir, window=args.window, stride=args.stride,
-                               encoder_mode=args.encoder, asr_mode=args.asr_mode, force=args.force)
+                               encoder_mode=args.encoder, asr_mode=args.asr_mode, force=args.force,
+                               visual_frame_count=args.visual_frame_count,
+                               visual_frame_aggregation=args.visual_frame_aggregation)
         print(json.dumps({"index_id": manifest.index_id, "encoder": manifest.encoder,
                           "transcript_backend": manifest.transcript_backend,
                           "shots": len(manifest.shots), "duration": manifest.duration,
@@ -197,7 +207,9 @@ def main() -> None:
         print(json.dumps(timeline.to_dict(), ensure_ascii=False, indent=2))
     elif args.command == "basic":
         manifest = build_index(args.video, args.cache_dir, window=3.0, encoder_mode=args.encoder,
-                               asr_mode=args.asr_mode)
+                               asr_mode=args.asr_mode,
+                               visual_frame_count=args.visual_frame_count,
+                               visual_frame_aggregation=args.visual_frame_aggregation)
         timeline = build_basic_vlog(manifest, args.prompt, duration=args.duration, encoder_mode=args.encoder,
                                     planner=args.planner)
         Path(args.timeline).parent.mkdir(parents=True, exist_ok=True)

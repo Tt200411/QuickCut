@@ -1,0 +1,58 @@
+{
+  "experiment": "QC-MF-001",
+  "index_date": "2026-12-12",
+  "purpose": "Lightweight repository index for large local evidence packages; not a Canvas submission artifact.",
+  "packages": [
+    {
+      "owner": "A",
+      "file": "QC-MF-001-A-submission-and-C-handoff-v1.zip",
+      "size_bytes": 59631,
+      "sha256": "3a31c881d44d275909815eba0f1d265f9310611bf5274aa2b21e0acef907eae4",
+      "key_contents": "40 query answers, 803 positive pairs, 41 action intervals, A/B comparison files"
+    },
+    {
+      "owner": "B",
+      "file": "B-QC-MF-001-20261212.zip",
+      "size_bytes": 164157541,
+      "sha256": "8c89ba077a744a3d0520315f17107af56f2d793287c44de32588beb16fbbb073",
+      "key_contents": "40 B labels, 42 corrected intervals, 3 case studies with 18 frames, study instructions, participant materials, verification records"
+    },
+    {
+      "owner": "C",
+      "file": "QC-MF-001-ZhangZicheng-final-v4.zip",
+      "size_bytes": 69891779,
+      "sha256": "d1ed2fcb72738b4b5473346867de04576d83c0eacfe71ab650c34bf5340ca004",
+      "key_contents": "40x114x2 rankings, adjudication, six clips, editor packages, synthetic integration, audit records"
+    },
+    {
+      "owner": "team",
+      "file": "QC-MF-001-all-in-one-v6.zip",
+      "size_bytes": 71220934,
+      "sha256": "126d466380a266671a6aae2957bcfef2f02acd2be7d012857303b91ea0c3e81c",
+      "key_contents": "v5 evidence plus cleaned main draft parts"
+    },
+    {
+      "owner": "team",
+      "file": "QC-MF-001-final-submission.pdf",
+      "size_bytes": 105418,
+      "sha256": "4e263feb06c2ed8fdae9dc88ecb449005f2dbc9c8b0c560a0439a8ab0f7dec0e",
+      "key_contents": "six-page cleaned submission report"
+    }
+  ],
+  "in_repository": [
+    "docs/paper/QC-MF-001/QC-MF-001-CVPR-draft.pdf",
+    "docs/paper/QC-MF-001/QC-MF-001-CVPR-draft.tex",
+    "docs/paper/QC-MF-001/README.md",
+    "docs/paper/QC-MF-001/figures/system_overview.png",
+    "scripts/build_qc_cvpr_paper.py",
+    "docs/experiments/QC-MF-001/README.md",
+    "docs/experiments/QC-MF-001/evidence-index.json",
+    "docs/experiments/QC-MF-001/submission-checklist.md"
+  ],
+  "not_claimed": [
+    "independent annotation truth",
+    "real five-minute source",
+    "per-project GUI evidence",
+    "row-level participant records"
+  ]
+}
