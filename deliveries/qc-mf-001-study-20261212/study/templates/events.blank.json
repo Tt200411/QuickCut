@@ -1,0 +1,15 @@
+{
+  "status": "not_run",
+  "records": [],
+  "event_fields": [
+    "participant_id",
+    "task_id",
+    "variant",
+    "elapsed_seconds",
+    "operation",
+    "initial_clip_id",
+    "old_range_us",
+    "new_range_us",
+    "reason"
+  ]
+}

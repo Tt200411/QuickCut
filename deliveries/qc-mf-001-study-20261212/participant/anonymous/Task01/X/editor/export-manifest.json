@@ -1,0 +1,142 @@
+{
+  "kind": "ExportManifest",
+  "schema_version": "0.1.0",
+  "document_id": "export-9756037B-7DC2-4F8D-BA0D-0ED916E61F9E",
+  "project_id": "Task01-X",
+  "revision": 1,
+  "owner": "F",
+  "status": "generated",
+  "fixtures_only": false,
+  "inputs": [
+    {
+      "kind": "EditTimeline",
+      "document_id": "timeline-001",
+      "revision": 1
+    },
+    {
+      "kind": "AssetManifest",
+      "document_id": "manifest",
+      "revision": 1
+    },
+    {
+      "kind": "VoicePackage",
+      "document_id": "voice",
+      "revision": 1
+    }
+  ],
+  "input_files": {
+    "EditTimeline": "inputs/timeline.json",
+    "AssetManifest": "inputs/asset-manifest.json",
+    "VoicePackage": "inputs/voice-package.json"
+  },
+  "input_hashes": {
+    "EditTimeline": "sha256:82bc93ab64609476ab606e3474aa8d48156acd55ff6875a6cdce22a7d058bb82",
+    "AssetManifest": "sha256:c68a4fb9579aad3d92a8415563d8d1f980656d8835ca5a1e923a500aa1003ff2",
+    "VoicePackage": "sha256:364beae3162ebeb101d2d214080588a87545cd23468c71af2b3ced25623ee973"
+  },
+  "target": {
+    "editor": "JianyingPro",
+    "platform": "macOS",
+    "version": "6.1.0",
+    "adapter_version": "quickcut-jianying-mac-0.2.0"
+  },
+  "draft_name": "Task01-X",
+  "draft_id": "9756037B-7DC2-4F8D-BA0D-0ED916E61F9E",
+  "project_root": ".",
+  "editor_project": "draft/draft_info.json",
+  "preview": null,
+  "subtitles": "captions.srt",
+  "resources": [
+    {
+      "resource_key": "source",
+      "asset_id": "source",
+      "asset_revision": 1,
+      "original_uri": "source.webm",
+      "draft_uri": "Resources/30a13e6e9689e25757da623350e3cfd58f8a6884878c4f8749b5635d615d1d58.webm",
+      "packaged_uri": "draft/Resources/30a13e6e9689e25757da623350e3cfd58f8a6884878c4f8749b5635d615d1d58.webm",
+      "content_hash": "sha256:30a13e6e9689e25757da623350e3cfd58f8a6884878c4f8749b5635d615d1d58",
+      "name": "source.webm",
+      "media_kind": "video",
+      "size_bytes": 21554223,
+      "origin_us": 7000,
+      "duration_us": 113313000,
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "capabilities": {
+    "video": "hard cuts, one picture track, 1x speed",
+    "source_audio": "independent PCM clips with timeline gains",
+    "narration": "independent unchanged WAV clips with timeline gains",
+    "subtitle": "independent editable text segments",
+    "background_music": "separate prepared PCM track with baked fades and speech attenuation",
+    "media_relocation": "install regenerates private absolute paths from package URIs",
+    "unsupported": [
+      "unprepared music",
+      "sound_effect",
+      "transitions",
+      "effects",
+      "speed changes",
+      "gain envelopes",
+      "ducking",
+      "overlapping picture clips"
+    ]
+  },
+  "unsupported_features": [],
+  "validation": {
+    "source_hashes": "passed",
+    "source_full_decode": "passed",
+    "timeline_contract": "passed",
+    "source_audio_extraction": "passed",
+    "editor_import": "not_run",
+    "editor_edit_save_reopen": "not_run",
+    "preview": "not_run"
+  },
+  "warnings": [
+    "工程已生成；剪映实际打开、编辑、保存和重开尚未由此命令验证。",
+    "包移动后请用 install_jianying_draft 重新定位媒体；不要直接打开旧的绝对路径草稿。"
+  ],
+  "files": [
+    {
+      "uri": "captions.srt",
+      "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "uri": "draft/Resources/30a13e6e9689e25757da623350e3cfd58f8a6884878c4f8749b5635d615d1d58.webm",
+      "content_hash": "sha256:30a13e6e9689e25757da623350e3cfd58f8a6884878c4f8749b5635d615d1d58",
+      "size_bytes": 21554223
+    },
+    {
+      "uri": "draft/draft_cover.jpg",
+      "content_hash": "sha256:9458e69eb6e4d83be17102f1c6316c254a7bbe0c2aec6ce463b4eb6e56e72a39",
+      "size_bytes": 57282
+    },
+    {
+      "uri": "draft/draft_info.json",
+      "content_hash": "sha256:dbe364596cd8f5d359db26fafe4a7e8a3352fd6fe1a51b5bb40f4ebdd89fa48d",
+      "size_bytes": 11496
+    },
+    {
+      "uri": "draft/draft_meta_info.json",
+      "content_hash": "sha256:f1e198228168abb9842f069b070f94e79c442e861971711d8e9f2b37f075575a",
+      "size_bytes": 2386
+    },
+    {
+      "uri": "inputs/asset-manifest.json",
+      "content_hash": "sha256:05e1a8fb5777eef960885ff16083f38f62704a341465ad615ce6a3657e72dc6f",
+      "size_bytes": 1261
+    },
+    {
+      "uri": "inputs/timeline.json",
+      "content_hash": "sha256:d423fbcc2cfe3d29d7c487368373badd34b63f127be42f5728ad0a01aa9a4909",
+      "size_bytes": 5473
+    },
+    {
+      "uri": "inputs/voice-package.json",
+      "content_hash": "sha256:22fc6e5cfc422f748b531b84832e1fc0e132155ebce24d321ff3cf5feb112853",
+      "size_bytes": 455
+    }
+  ],
+  "portability": "相对路径中性传输草稿；必须用 install_jianying_draft 重定位后在剪映打开"
+}
